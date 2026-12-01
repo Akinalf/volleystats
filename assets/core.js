@@ -35,7 +35,7 @@
   const gradesFor = (skill) => (skill === 'V' ? FREE_GRADES : GRADE_ORDER);
   /* Ce que chaque qualité implique pour l'adversaire (info-bulles). */
   const OPP_HINTS = {
-    S: { '#': 'Ace subi par l\'adversaire → point pour nous', '+': 'Récep. adverse moyenne : plus de jeu au centre', '!': 'Récep. adverse bonne : pas de fixe, déca ou fixe arrière possible', '-': 'Récep. adverse parfaite : fixe possible', '/': 'Récep. adverse mauvaise, relance pour notre équipe', '=': 'Point pour l\'adversaire' },
+    S: { '#': 'Ace subi par l\'adversaire → point pour nous', '+': 'Récep. adverse moyenne : plus de jeu au centre', '!': 'Récep. adverse bonne : pas de fixe devant, déca ou fixe arrière possible', '-': 'Récep. adverse parfaite : fixe possible', '/': 'Récep. adverse mauvaise, relance pour notre équipe', '=': 'Point pour l\'adversaire' },
     R: { '#': 'Service adverse facile', '+': 'Service adverse facile', '!': 'Service adverse moyen', '-': 'Service adverse bon', '/': 'Service adverse : retour direct', '=': 'Ace adverse → point pour l\'adversaire' },
     A: { '#': 'Défense adverse ratée → point pour nous', '+': 'Défense adverse négative', '!': 'Revient du contre adverse, on reprend la balle', '-': 'Défense adverse positive', '/': 'Point de contre adverse', '=': 'Point pour l\'adversaire' },
     B: { '#': 'Attaque adverse contrée → point pour nous', '+': 'Balle amortie, facile à jouer chez nous → attaque adverse facile pour nous', '!': 'La balle repart chez eux → attaque adverse couverte', '-': 'Balle chez nous mais dure à jouer → attaque adverse positive', '/': 'Attaque adverse gagnante : touchée par notre contre puis out ou tombée chez nous', '=': 'Point pour l\'adversaire' },
