@@ -17,7 +17,7 @@ code,kbd{font-family:Consolas,"Cascadia Mono",monospace;background:#0a1020;borde
 .vs-brand{display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-weight:700;font-size:16px}
 .vs-brand small{color:var(--muted);font-weight:400;font-size:12px}
 .vs-logo{color:var(--accent);display:flex}
-.vs-header nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.vs-header nav{display:flex;gap:4px;flex-wrap:wrap;flex:1 0 auto}
 .vs-header nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px}
 .vs-header nav a:hover{background:var(--panel2);color:var(--text)}
 .vs-header nav a.active{background:var(--accent);color:#1b1400;font-weight:600}
