@@ -23,7 +23,7 @@
   /* Libellé de chaque qualité selon l'action (les symboles stockés ne changent pas). */
   const HINTS = {
     S: { '#': 'Ace', '+': 'Bon', '!': 'Moyen', '-': 'Facile', '/': 'Retour direct', '=': 'Faute' },
-    R: { '#': 'Parfaite, fixe possible', '+': 'Bonne, décalée au centre', '!': 'Moyenne, jeu sur les ailes', '-': 'Négative, loin du filet', '/': 'Retour direct', '=': 'Ace subi' },
+    R: { '#': 'Parfaite, fixe possible', '+': 'Bonne, déca ou fixe arrière', '!': 'Moyenne, jeu sur les ailes', '-': 'Négative, loin du filet', '/': 'Retour direct', '=': 'Ace subi' },
     A: { '#': 'Point', '+': 'Adversaire en difficulté', '!': 'Couverte', '-': 'Facile pour l’adversaire', '/': 'Contrée', '=': 'Faute' },
     B: { '#': 'Point', '+': 'Amorti chez nous', '!': 'Repart chez eux', '-': 'Touché, dur à jouer', '/': 'Contre perdant', '=': 'Faute de filet' },
     D: { '#': 'Parfaite, toutes options', '+': 'Attaque construite', '!': 'Attaque en dépannage', '-': 'Pas d\'attaque', '/': 'Renvoi direct', '=': 'Faute' },
@@ -35,7 +35,7 @@
   const gradesFor = (skill) => (skill === 'V' ? FREE_GRADES : GRADE_ORDER);
   /* Ce que chaque qualité implique pour l'adversaire (info-bulles). */
   const OPP_HINTS = {
-    S: { '#': 'Ace subi par l\'adversaire → point pour nous', '+': 'Récep. adverse moyenne : plus de jeu au centre', '!': 'Récep. adverse bonne : pas de fixe, décalée au centre possible', '-': 'Récep. adverse parfaite : fixe possible', '/': 'Récep. adverse mauvaise, relance pour notre équipe', '=': 'Point pour l\'adversaire' },
+    S: { '#': 'Ace subi par l\'adversaire → point pour nous', '+': 'Récep. adverse moyenne : plus de jeu au centre', '!': 'Récep. adverse bonne : pas de fixe, déca ou fixe arrière possible', '-': 'Récep. adverse parfaite : fixe possible', '/': 'Récep. adverse mauvaise, relance pour notre équipe', '=': 'Point pour l\'adversaire' },
     R: { '#': 'Service adverse facile', '+': 'Service adverse facile', '!': 'Service adverse moyen', '-': 'Service adverse bon', '/': 'Service adverse : retour direct', '=': 'Ace adverse → point pour l\'adversaire' },
     A: { '#': 'Défense adverse ratée → point pour nous', '+': 'Défense adverse négative', '!': 'Revient du contre adverse, on reprend la balle', '-': 'Défense adverse positive', '/': 'Point de contre adverse', '=': 'Point pour l\'adversaire' },
     B: { '#': 'Attaque adverse contrée → point pour nous', '+': 'Balle amortie, facile à jouer chez nous → attaque adverse facile pour nous', '!': 'La balle repart chez eux → attaque adverse couverte', '-': 'Balle chez nous mais dure à jouer → attaque adverse positive', '/': 'Attaque adverse gagnante : touchée par notre contre puis out ou tombée chez nous', '=': 'Point pour l\'adversaire' },
