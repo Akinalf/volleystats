@@ -364,8 +364,8 @@
   /* ====================================================================== */
   const hint = (skill, grade) => (HINTS[skill] && HINTS[skill][grade]) || '';
   const oppHint = (skill, grade) => (OPP_HINTS[skill] && OPP_HINTS[skill][grade]) || '';
-  /* Service « / retour direct » en bleu (réception adverse ratée, c'est bon pour nous) ; ailleurs « / » reste violet (contré). */
-  const SRV_DIRECT = '#2563eb';
+  /* Service « / retour direct » en cyan (réception adverse ratée, c'est bon pour nous) ; ailleurs « / » reste violet (contré). */
+  const SRV_DIRECT = '#0891b2';
   const gradeColor = (skill, g) => (skill === 'S' && g === '/' ? SRV_DIRECT : (GRADES[g] || {}).color);
   /* Ordre d'affichage : au service, le retour direct se place entre l'ace et le bon service. */
   const gradeOrder = (skill) => (skill === 'S' ? ['#', '/', '+', '!', '-', '='] : gradesFor(skill));
