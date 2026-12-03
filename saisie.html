@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261201f">
+<link rel="stylesheet" href="assets/app.css?v=20261203a">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -198,10 +198,10 @@
 
 <div class="oppbar" id="oppBar"><h3>Adversaire</h3><div class="oppbuttons" id="oppButtons"></div></div>
 
-<script src="assets/core.js?v=20261201f"></script>
-<script src="assets/config.js?v=20261201f"></script>
-<script src="assets/auth.js?v=20261201f"></script>
-<script src="assets/sync.js?v=20261201f"></script>
+<script src="assets/core.js?v=20261203a"></script>
+<script src="assets/config.js?v=20261203a"></script>
+<script src="assets/auth.js?v=20261203a"></script>
+<script src="assets/sync.js?v=20261203a"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -307,6 +307,9 @@
       const g = b.dataset.quality, base = QUALITY.find((q) => q[0] === g)[1];
       const label = (sk && VS.hint(sk, g)) || base;
       b.querySelector('span').textContent = label;
+      // Service : retour direct en bleu, placé entre l'ace et le bon service (tout le reste se décale d'un cran).
+      b.style.background = sk === 'S' ? VS.gradeColor('S', g) : QUALITY.find((q) => q[0] === g)[2];
+      b.style.order = sk === 'S' ? VS.gradeOrder('S').indexOf(g) : '';
       b.title = sk ? `${g} · ${VS.SKILLS[sk].label} ${label.toLowerCase()}\nPour l'adversaire : ${VS.oppHint(sk, g)}` : `${g} · ${base}`;
       const isPass = !!selected && selected.skill === 'E';
       if (isPass && g === '=') { b.querySelector('span').textContent = 'Faute de passe'; b.title = '= · Faute de passe (double, porté…) → point pour l’adversaire'; }

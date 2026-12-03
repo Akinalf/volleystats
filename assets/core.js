@@ -364,7 +364,12 @@
   /* ====================================================================== */
   const hint = (skill, grade) => (HINTS[skill] && HINTS[skill][grade]) || '';
   const oppHint = (skill, grade) => (OPP_HINTS[skill] && OPP_HINTS[skill][grade]) || '';
-  const gchip = (g) => (GRADES[g] ? `<span class="g ${GRADES[g].cls}">${esc(g)}</span>` : '');
+  /* Service « / retour direct » en bleu (réception adverse ratée, c'est bon pour nous) ; ailleurs « / » reste violet (contré). */
+  const SRV_DIRECT = '#2563eb';
+  const gradeColor = (skill, g) => (skill === 'S' && g === '/' ? SRV_DIRECT : (GRADES[g] || {}).color);
+  /* Ordre d'affichage : au service, le retour direct se place entre l'ace et le bon service. */
+  const gradeOrder = (skill) => (skill === 'S' ? ['#', '/', '+', '!', '-', '='] : gradesFor(skill));
+  const gchip = (g, skill) => (GRADES[g] ? `<span class="g ${GRADES[g].cls}"${skill === 'S' && g === '/' ? ` style="background:${SRV_DIRECT}"` : ''}>${esc(g)}</span>` : '');
   function describeParts(e, roster) {
     const kind = e.kind || 'action';
     if (kind === 'point') return { html: `Point non détaillé → <b>${e.winner === 'us' ? 'Nous' : 'Adversaire'}</b>`, text: `Point non détaillé → ${e.winner === 'us' ? 'Nous' : 'Adversaire'}` };
@@ -380,7 +385,7 @@
     if (e.skill === 'E') { const z = e.target ? ` → zone ${e.target} (${TARGETS[e.target] || ''})` : ''; return { html: `${esc(who)} · Passe${esc(z)}`, text: `${who} · Passe${z}` }; }
     if (e.skill === 'F') return { html: `${esc(who)} · Faute diverse ${gchip('=')}`, text: `${who} · Faute diverse` };
     const h = hint(e.skill, e.grade);
-    return { html: `${esc(who)} · ${esc(sk)} ${gchip(e.grade)} <span class="muted">${esc(h)}</span>`, text: `${who} · ${sk} ${e.grade || ''}${h ? ' (' + h + ')' : ''}` };
+    return { html: `${esc(who)} · ${esc(sk)} ${gchip(e.grade, e.skill)} <span class="muted">${esc(h)}</span>`, text: `${who} · ${sk} ${e.grade || ''}${h ? ' (' + h + ')' : ''}` };
   }
   const describe = (e, roster) => describeParts(e, roster).html;
   const describeText = (e, roster) => describeParts(e, roster).text;
@@ -601,7 +606,7 @@
   }
 
   global.VS = {
-    SKILLS, GRADES, GRADE_ORDER, FREE_GRADES, gradesFor, POSITIONS, TARGETS, TARGET_ORDER, OPP_ACTIONS,
+    SKILLS, GRADES, GRADE_ORDER, FREE_GRADES, gradesFor, gradeColor, gradeOrder, POSITIONS, TARGETS, TARGET_ORDER, OPP_ACTIONS,
     esc, uid, pct, fmtDate, load, save, listMatches, getMatch, saveMatch, deleteMatch, currentMatch,
     baseRoster, useMatchRoster, player, pname, rosterText, parseRoster, defaultLineup, defaultLibero, lineupForm, readLineupForm, newMatch,
     teamOf, isAction, pointWinner, pointReason, replay, computeStats, deriveOpp, setsAnalysis,
