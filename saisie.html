@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261203b">
+<link rel="stylesheet" href="assets/app.css?v=20261203c">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -154,6 +154,8 @@
   <div class="board-actions">
     <button class="vs-btn sm" data-pt="us" title="Ajouter un point non détaillé à notre score">+1 Nous</button>
     <button class="vs-btn sm" data-pt="them" title="Ajouter un point non détaillé au score adverse">+1 Adversaire</button>
+    <button class="vs-btn sm ghost" data-adj="us" title="Retirer un point à notre score (correction, sans changer la rotation)">−1 Nous</button>
+    <button class="vs-btn sm ghost" data-adj="them" title="Retirer un point au score adverse (correction, sans changer la rotation)">−1 Adversaire</button>
     <button class="vs-btn sm ghost" id="btnSub">Remplacement</button>
     <button class="vs-btn sm ghost" id="btnLineup" title="Corriger la composition de départ d'un set">Composition</button>
     <button class="vs-btn sm ghost" id="btnEndSet">Terminer le set</button>
@@ -198,10 +200,10 @@
 
 <div class="oppbar" id="oppBar"><h3>Adversaire</h3><div class="oppbuttons" id="oppButtons"></div></div>
 
-<script src="assets/core.js?v=20261203b"></script>
-<script src="assets/config.js?v=20261203b"></script>
-<script src="assets/auth.js?v=20261203b"></script>
-<script src="assets/sync.js?v=20261203b"></script>
+<script src="assets/core.js?v=20261203c"></script>
+<script src="assets/config.js?v=20261203c"></script>
+<script src="assets/auth.js?v=20261203c"></script>
+<script src="assets/sync.js?v=20261203c"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -410,6 +412,10 @@
     if (locked()) return;
     selected = null; appendEvent({ id: VS.uid(), kind: 'point', winner }); renderSelection();
   }
+  function adjustScore(team) {
+    if (locked() || !(team === 'us' ? st.us : st.them)) return;
+    selected = null; appendEvent({ id: VS.uid(), kind: 'adjust', team }); renderSelection();
+  }
   function undo() {
     if (configOpen || !m.events.length) return;
     // On retire la dernière action ajoutée, même si elle a été insérée au milieu du match.
@@ -442,10 +448,11 @@
     $('board').classList.toggle('finished', st.over);
     document.querySelectorAll('[data-pt],#btnSub,#btnEndSet,#btnUndo,#oppButtons button,#matrix button').forEach((b) => { if (b.id !== 'btnUndo') b.disabled = st.over; });
     $('btnRedo').disabled = !redoStack.length;
+    document.querySelectorAll('[data-adj]').forEach((b) => { b.disabled = st.over || !(b.dataset.adj === 'us' ? st.us : st.them); });
   }
   function groupEvents() {
     const groups = new Map();
-    R.events.filter((e) => (!e.ignored || e.kind === 'sub') && ['action','point','sub','setend'].includes(e.kind || 'action')).forEach((e) => {
+    R.events.filter((e) => (!e.ignored || e.kind === 'sub') && ['action','point','sub','setend','adjust'].includes(e.kind || 'action')).forEach((e) => {
       const key = `${e.set}:${e.rally}`;
       if (!groups.has(key)) groups.set(key, { key, set: e.set, rally: e.rally, list: [], winner: null, us: e.us, them: e.them });
       const g = groups.get(key); g.list.push(e); if (e.winner) g.winner = e.winner; g.us = e.us; g.them = e.them;
@@ -467,7 +474,7 @@
   function renderLog() {
     const groups = groupEvents().slice().reverse();
     const list = groups.map((g) => `<div class="journal-group"><div class="jg-head"><span>Set ${g.set} · Échange ${g.rally}${g.winner ? ` · point ${g.winner === 'us' ? 'Nous' : VS.esc(m.opp)}` : ' · en cours'}</span><span>${g.us}–${g.them}</span></div>
-      ${g.list.map((e, i) => `<div class="jgap" data-insert="${e.id}" title="Ajouter une action ici"><i></i><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--accent)"/><path d="M8 3.5v9M3.5 8h9" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg><i></i></div><div class="jrow ${e.winner ? 'point' : ''} ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}" title="Cliquez sur le crayon pour corriger"><span class="ord">${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : i + 1}</span><span class="desc">${VS.describe(e, roster)}${e.ignored ? ' <b style="color:#f87171" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ incohérent, ignoré</b>' : ''}</span><span class="score-small">${e.us}–${e.them}</span><button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button></div>`).join('')}</div>`).join('');
+      ${g.list.map((e, i) => `<div class="jgap" data-insert="${e.id}" title="Ajouter une action ici"><i></i><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--accent)"/><path d="M8 3.5v9M3.5 8h9" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg><i></i></div><div class="jrow ${e.winner ? 'point' : ''} ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}" title="Cliquez sur le crayon pour corriger"><span class="ord">${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : e.kind === 'adjust' ? '−1' : i + 1}</span><span class="desc">${VS.describe(e, roster)}${e.ignored ? ' <b style="color:#f87171" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ incohérent, ignoré</b>' : ''}</span><span class="score-small">${e.us}–${e.them}</span><button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button></div>`).join('')}</div>`).join('');
     const y = $('journal').scrollTop;
     $('journal').innerHTML = list || '<div class="empty-note">Aucune saisie pour ce match.</div>';
     $('journal').scrollTop = keepLogScroll ? y : 0; // après une correction, on reste au même endroit du journal
@@ -523,6 +530,8 @@
       body = `<label class="muted small" style="grid-column:1/-1">Action adverse<select id="edOpp">${VS.OPP_ACTIONS.map((o) => `<option value="${o.id}" ${o.skill === ev.skill && o.grade === ev.grade ? 'selected' : ''}>${VS.esc(o.label)}</option>`).join('')}</select></label>`;
     } else if (ev.kind === 'point') {
       body = `<label class="muted small" style="grid-column:1/-1">Point attribué à<select id="edWinner"><option value="us" ${ev.winner === 'us' ? 'selected' : ''}>Nous</option><option value="them" ${ev.winner === 'them' ? 'selected' : ''}>${VS.esc(m.opp)}</option></select></label>`;
+    } else if (ev.kind === 'adjust') {
+      body = `<label class="muted small" style="grid-column:1/-1">Retirer 1 point à<select id="edAdj"><option value="us" ${ev.team !== 'them' ? 'selected' : ''}>Nous</option><option value="them" ${ev.team === 'them' ? 'selected' : ''}>${VS.esc(m.opp)}</option></select></label>`;
     } else if (ev.kind === 'sub') {
       body = `<label class="muted small">Sort<select id="edOut">${rosterOpts(ev.out)}</select></label><label class="muted small">Entre<select id="edIn">${rosterOpts(ev.in)}</select></label>`;
     } else body = `<p class="muted" style="grid-column:1/-1">${VS.esc(VS.describeText(ev))}. Cette entrée système peut être supprimée ou remplacée par une action.</p>`;
@@ -549,6 +558,7 @@
         if (!type && w.querySelector('#edOpp')) { const o = VS.OPP_ACTIONS.find((x) => x.id === w.querySelector('#edOpp').value); updated.skill = o.skill; updated.grade = o.grade; updated.team = 'them'; updated.player = null; }
         if (w.querySelector('#edOut')) { updated.out = +w.querySelector('#edOut').value; updated.in = +w.querySelector('#edIn').value; if (updated.out === updated.in) { VS.toast('Le joueur qui sort et celui qui entre doivent être différents.', 'error'); return false; } }
         if (w.querySelector('#edWinner')) updated.winner = w.querySelector('#edWinner').value;
+        if (w.querySelector('#edAdj')) updated.team = w.querySelector('#edAdj').value;
         }
         if (insertBefore) {
           const at = m.events.findIndex((e) => e.id === insertBefore);
@@ -600,7 +610,7 @@
   $('qualities').addEventListener('click', (e) => { const b = e.target.closest('[data-quality]'); if (b) commitQuality(b.dataset.quality); });
   $('zones').addEventListener('click', (e) => { const b = e.target.closest('[data-zone]'); if (b) commitPass(+b.dataset.zone); });
   $('oppButtons').addEventListener('click', (e) => { const b = e.target.closest('[data-opp]'); if (b) directOpp(b.dataset.opp); });
-  $('board').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) addPoint(b.dataset.pt); });
+  $('board').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) addPoint(b.dataset.pt); const a = e.target.closest('[data-adj]'); if (a) adjustScore(a.dataset.adj); });
   $('clearSel').onclick = () => { selected = null; renderSelection(); };
   $('mflow').addEventListener('click', (e) => {
     const pl = e.target.closest('[data-mpl]'); if (pl) { tapPlayer(+pl.dataset.mpl); return; }

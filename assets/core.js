@@ -243,6 +243,11 @@
         e.us = us; e.them = them; events.push(e); continue;
       }
       if (e.kind === 'setend') { e.us = us; e.them = them; e.setEnd = true; events.push(e); endSet(); continue; }
+      // Correction du score : −1 d'un côté, sans toucher aux rotations ni au service (jamais sous 0).
+      if (e.kind === 'adjust') {
+        if (e.team === 'them') them = Math.max(0, them - 1); else us = Math.max(0, us - 1);
+        e.us = us; e.them = them; events.push(e); continue;
+      }
       const w = e.kind === 'point' ? (e.winner === 'us' || e.winner === 'them' ? e.winner : null) : pointWinner(e);
       if (e.kind === 'point' && !w) { e.ignored = true; e.us = us; e.them = them; events.push(e); continue; }
       if (w) {
@@ -375,6 +380,7 @@
     if (kind === 'point') return { html: `Point non détaillé → <b>${e.winner === 'us' ? 'Nous' : 'Adversaire'}</b>`, text: `Point non détaillé → ${e.winner === 'us' ? 'Nous' : 'Adversaire'}` };
     if (kind === 'sub') { const t = `Remplacement : ${pname(e.in, roster)} entre, ${pname(e.out, roster)} sort`; return { html: esc(t), text: t }; }
     if (kind === 'setend') { const t = `Fin du set ${e.set || ''} demandée`.replace('  ', ' '); return { html: `<b>${esc(t)}</b>`, text: t }; }
+    if (kind === 'adjust') { const t = `Correction du score : −1 ${e.team === 'them' ? 'Adversaire' : 'Nous'}`; return { html: `<b>${esc(t)}</b>`, text: t }; }
     if (teamOf(e) === 'them') {
       const o = OPP_ACTIONS.find((x) => x.skill === e.skill && x.grade === e.grade);
       const lbl = o ? o.label : `${(SKILLS[e.skill] || {}).label || e.skill} adverse ${e.grade || ''}`;
@@ -507,7 +513,7 @@
       const p = e.player != null ? player(e.player, roster) : null, kind = e.kind || 'action';
       return [e.set, e.rally, e.weServed ? 'Nous' : 'Adversaire', kind === 'action' ? (teamOf(e) === 'us' ? 'Nous' : 'Adversaire') : '',
         p ? p.num : '', p ? p.name : '',
-        kind === 'action' ? (SKILLS[e.skill] || {}).label || e.skill : kind === 'point' ? 'Point non détaillé' : kind === 'sub' ? 'Remplacement' : 'Fin de set',
+        kind === 'action' ? (SKILLS[e.skill] || {}).label || e.skill : kind === 'point' ? 'Point non détaillé' : kind === 'sub' ? 'Remplacement' : kind === 'adjust' ? `Correction score −1 ${e.team === 'them' ? 'Adversaire' : 'Nous'}` : 'Fin de set',
         e.grade || '', e.grade ? hint(e.skill, e.grade) : '', e.target || '',
         e.winner ? (e.winner === 'us' ? 'Nous' : 'Adversaire') : '', e.us, e.them, 'P' + e.srot, describeText(e, roster)];
     });
