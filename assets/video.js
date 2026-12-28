@@ -8,7 +8,7 @@
   const SKIPS = [0, 5, 8, 10, 12, 15, 20];
   const RATES = [0.5, 0.75, 1, 1.25, 1.5];
   const H_MIN = 24, H_MAX = 72, H_STEP = 6;
-  const DEFAULTS = { auto: true, back: 1, skip: 8, rate: 1, h: 36 };
+  const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1, h: 36 };
   const REPLAY_LEAD = 4; // secondes avant l'action revue, pour voir arriver la touche
   const API_FAIL = 'Vidéo indisponible : vérifiez la connexion.';
   const ERR_GENERIC = 'Lecture impossible : vérifiez le lien de la vidéo.';
