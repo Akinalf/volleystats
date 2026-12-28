@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261203c">
+<link rel="stylesheet" href="assets/app.css?v=20261229a">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -141,6 +141,45 @@
   }
   /* Écran tactile : la ligne « + » d’insertion est toujours visible (pas de survol au doigt) */
   @media(hover:none){.jgap{opacity:.55;height:20px;margin:0 2px}.jgap svg{width:20px;height:20px}.jgap i{height:1px;opacity:.6}}
+
+  /* ---------- Vidéo YouTube : tout est limité à body.has-video ---------- */
+  .vidbox{min-width:0}
+  body.has-video .ebtns{display:inline-flex;align-items:center;justify-content:flex-end}
+  body.has-video .eventline{grid-template-columns:24px 1fr 44px 54px}
+  body.has-video .jrow{grid-template-columns:28px 1fr 58px 46px}
+  /* Grand écran : la page défile, vidéo à gauche, journal en hauteur à sa droite. */
+  @media(min-width:1051px){
+    html:has(body.has-video){height:auto;overflow:auto}
+    body.has-video{display:grid;grid-template-columns:minmax(470px,1.3fr) minmax(210px,.55fr) minmax(330px,.9fr);grid-template-rows:auto auto auto auto minmax(300px,1fr);column-gap:8px;height:auto;min-height:100vh;overflow:visible}
+    body.has-video .vs-header{grid-area:1/1/2/-1}
+    body.has-video .board{grid-area:2/1/3/-1}
+    body.has-video .vidbox{grid-area:4/1/5/3;margin:8px 0 0 12px}
+    body.has-video .work{display:contents}
+    body.has-video .players-panel{grid-area:5/1/6/2;margin:8px 0 8px 12px}
+    body.has-video .select-panel{grid-area:5/2/6/3;margin:8px 0;padding:0}
+    body.has-video .rally-panel{grid-area:4/3/6/4;margin:8px 12px 8px 0;contain:size} /* le journal n’allonge pas la page */
+    body.has-video .oppbar{grid-area:3/1/4/-1;margin:8px 12px 0}
+    /* Tout doit tenir à l’écran sous la vidéo : on resserre et on retire les textes d’aide. */
+    body.has-video .matrix{grid-auto-rows:minmax(22px,1fr)}
+    body.has-video .quality-grid{grid-template-rows:repeat(2,minmax(38px,1fr));min-height:81px}
+    body.has-video .zone-grid{grid-template-rows:repeat(2,minmax(32px,1fr));min-height:68px}
+    body.has-video .quality-box,body.has-video .zone-box{flex:1 0 auto}
+    body.has-video .sel-status{height:34px;min-height:34px}
+    body.has-video .matrix-legend,body.has-video .zone-net,body.has-video .select-panel .spacer,body.has-video .select-panel>.muted.small{display:none}
+  }
+  /* Demi-écran : vidéo sous le score, collée en haut au défilement (body ne doit pas être le conteneur de défilement). */
+  @media(min-width:761px) and (max-width:1050px){
+    body.has-video{overflow:visible}
+    body.has-video .vs-header{position:static}
+    body.has-video .vidbox{order:1;margin:8px 8px 0;position:sticky;top:0;z-index:30;background:var(--bg,#0b1220)}
+  }
+  /* Téléphone : vidéo sous l’en-tête, collée en haut ; le score défile avec la page. */
+  @media(max-width:760px){
+    body.has-video .vidbox{order:0;position:sticky;top:0;z-index:41;background:var(--bg,#0b1220)}
+    body.has-video .board{position:static}
+    body.has-video .eventline{grid-template-columns:22px 1fr 68px 46px}
+    body.has-video .jrow{grid-template-columns:24px 1fr 46px 68px}
+  }
 </style>
 </head>
 <body>
@@ -160,10 +199,12 @@
     <button class="vs-btn sm ghost" id="btnLineup" title="Corriger la composition de départ d'un set">Composition</button>
     <button class="vs-btn sm ghost" id="btnEndSet">Terminer le set</button>
     <button class="vs-btn sm ghost m-only" id="btnJournal">Journal</button>
+    <button class="vs-btn sm ghost" id="btnVideo" title="Afficher la vidéo YouTube du match">Vidéo</button>
     <button class="vs-btn sm" id="btnUndo" title="Annuler la dernière saisie (Ctrl+Z)">Annuler</button>
     <button class="vs-btn sm ghost" id="btnRedo" title="Rétablir la saisie annulée (Ctrl+Y)" disabled>Rétablir</button>
   </div>
 </div>
+<section class="vidbox" id="vidBox" hidden></section>
 
 <main class="work">
   <section class="panel players-panel">
@@ -200,10 +241,11 @@
 
 <div class="oppbar" id="oppBar"><h3>Adversaire</h3><div class="oppbuttons" id="oppButtons"></div></div>
 
-<script src="assets/core.js?v=20261203c"></script>
-<script src="assets/config.js?v=20261203c"></script>
-<script src="assets/auth.js?v=20261203c"></script>
-<script src="assets/sync.js?v=20261203c"></script>
+<script src="assets/core.js?v=20261229a"></script>
+<script src="assets/video.js?v=20261229a"></script>
+<script src="assets/config.js?v=20261229a"></script>
+<script src="assets/auth.js?v=20261229a"></script>
+<script src="assets/sync.js?v=20261229a"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -221,6 +263,7 @@
   let RI = null;              // rejeu servant à la pré-sélection (le match entier, ou jusqu’à un point d’insertion)
   let added = [];             // ids ajoutés (en fin de match ou insérés), du plus ancien au plus récent : pour Annuler
   let mPlayer = null;         // téléphone : joueur choisi, en attente de son action
+  let vid = null;             // lecteur YouTube ouvert (assets/video.js)
 
   const ACTIONS = [
     ['S', 'Service', 'S'], ['R', 'Récep.', 'R'], ['E', 'Passe', 'P'],
@@ -370,10 +413,13 @@
   }
   function appendEvent(ev) {
     if (locked()) return;
+    if (vid) { const t = vid.time(); if (t != null) { ev.vt = t; ev.vv = m.video.id; } } // instant, et vidéo concernée
     mPlayer = null; redoStack = []; m.events.push(ev); added.push(ev.id);
     flashId = ev.id; VS.saveMatch(m); refresh();
     const last = R.events[R.events.length - 1];
     if (last && last.setEnd) VS.toast(`Set ${last.set} ${last.us > last.them ? 'gagné' : 'perdu'} ${last.us}–${last.them}`, 'ok');
+    // Reprise de la vidéo ; si la composition du set suivant est demandée (configOpen), elle reste en pause.
+    if (vid && !configOpen && !st.over && (ev.kind === 'action' || ev.kind === 'point')) vid.afterAction({ point: !!(last && last.winner) });
   }
   function commitQuality(g) {
     if (locked()) return;
@@ -429,6 +475,7 @@
     redoStack.push({ ev, before: next ? next.id : null });
     if (next) keepLogScroll = true;
     selected = null; VS.saveMatch(m); refresh(); VS.toast('Dernière saisie annulée (Ctrl+Y pour rétablir).');
+    if (vid && hasClip(ev)) vid.rewindTo(ev.vt); // pour ressaisir l’action
   }
   function redo() {
     if (configOpen || !redoStack.length) return;
@@ -459,6 +506,15 @@
     });
     return [...groups.values()];
   }
+  /* Le repère ne vaut que pour la vidéo affichée (un match peut être filmé en plusieurs vidéos). */
+  const hasClip = (e) => !!m.video && typeof e.vt === 'number' && e.vv === m.video.id;
+  /* Crayon d’une ligne, précédé de ▶ (revoir l’action) quand la vidéo est ouverte. */
+  function rowButtons(e) {
+    const edit = `<button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button>`;
+    if (!vid) return edit;
+    const play = hasClip(e) ? `<button class="edit vplay" data-vplay="${e.vt}" title="Revoir l’action">▶&#xFE0E;</button>` : '';
+    return `<span class="ebtns">${play}${edit}</span>`;
+  }
   function renderRally() {
     const box = $('rallyBox'), groups = groupEvents();
     let g = groups[groups.length - 1];
@@ -468,13 +524,13 @@
     const finished = !!g.winner || g.list.some((e) => e.kind === 'setend');
     const stateLabel = g.winner ? ` · point ${g.winner === 'us' ? 'NOUS' : VS.esc(m.opp)}` : g.list.some((e) => e.kind === 'setend') ? ' · fin de set' : '';
     box.innerHTML = `<div class="rally-head"><span>${finished ? 'Dernier échange' : 'Échange en cours'} · set ${g.set}${stateLabel}</span><span class="muted">${g.list.filter(VS.isAction).length} action(s)</span></div>
-      ${g.list.map((e, i) => `<div class="eventline ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}"><span class="ord">${i + 1}</span><span class="desc" title="${VS.esc(VS.describeText(e, roster))}">${VS.describe(e, roster)}</span><button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button><span class="score-small">${e.us}–${e.them}</span></div>`).join('')}
+      ${g.list.map((e, i) => `<div class="eventline ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}"><span class="ord">${i + 1}</span><span class="desc" title="${VS.esc(VS.describeText(e, roster))}">${VS.describe(e, roster)}</span>${rowButtons(e)}<span class="score-small">${e.us}–${e.them}</span></div>`).join('')}
       ${g.winner ? `<div class="point-line ${g.winner === 'them' ? 'them' : ''}">● Point ${g.winner === 'us' ? 'NOUS' : VS.esc(m.opp)} · ${g.us}–${g.them}</div>` : ''}`;
   }
   function renderLog() {
     const groups = groupEvents().slice().reverse();
     const list = groups.map((g) => `<div class="journal-group"><div class="jg-head"><span>Set ${g.set} · Échange ${g.rally}${g.winner ? ` · point ${g.winner === 'us' ? 'Nous' : VS.esc(m.opp)}` : ' · en cours'}</span><span>${g.us}–${g.them}</span></div>
-      ${g.list.map((e, i) => `<div class="jgap" data-insert="${e.id}" title="Ajouter une action ici"><i></i><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--accent)"/><path d="M8 3.5v9M3.5 8h9" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg><i></i></div><div class="jrow ${e.winner ? 'point' : ''} ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}" title="Cliquez sur le crayon pour corriger"><span class="ord">${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : e.kind === 'adjust' ? '−1' : i + 1}</span><span class="desc">${VS.describe(e, roster)}${e.ignored ? ' <b style="color:#f87171" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ incohérent, ignoré</b>' : ''}</span><span class="score-small">${e.us}–${e.them}</span><button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button></div>`).join('')}</div>`).join('');
+      ${g.list.map((e, i) => `<div class="jgap" data-insert="${e.id}" title="Ajouter une action ici"><i></i><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--accent)"/><path d="M8 3.5v9M3.5 8h9" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg><i></i></div><div class="jrow ${e.winner ? 'point' : ''} ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}" title="Cliquez sur le crayon pour corriger"><span class="ord">${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : e.kind === 'adjust' ? '−1' : i + 1}</span><span class="desc">${VS.describe(e, roster)}${e.ignored ? ' <b style="color:#f87171" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ incohérent, ignoré</b>' : ''}</span><span class="score-small">${e.us}–${e.them}</span>${rowButtons(e)}</div>`).join('')}</div>`).join('');
     const y = $('journal').scrollTop;
     $('journal').innerHTML = list || '<div class="empty-note">Aucune saisie pour ce match.</div>';
     $('journal').scrollTop = keepLogScroll ? y : 0; // après une correction, on reste au même endroit du journal
@@ -562,6 +618,8 @@
         }
         if (insertBefore) {
           const at = m.events.findIndex((e) => e.id === insertBefore);
+          const next = m.events[at];
+          if (next && typeof next.vt === 'number') { updated.vt = next.vt; updated.vv = next.vv; } // même instant que l’action suivante
           m.events.splice(at < 0 ? m.events.length : at, 0, updated); added.push(updated.id); flashId = updated.id;
           redoStack = []; keepLogScroll = true; VS.saveMatch(m); refresh(); VS.toast('Action ajoutée.');
           return;
@@ -593,8 +651,39 @@
     configOpen = true; const def = st.cfg;
     VS.modal(`Set ${st.set} — composition`, `<p class="muted" style="margin:0">Set ${st.set - 1} terminé. Indiquez la composition de départ du set ${st.set}.</p>${VS.lineupForm(def, roster)}`, [
       { label: 'Annuler la dernière saisie', cls: 'ghost', onClick: () => { configOpen = false; undo(); } },
-      { label: `Commencer le set ${st.set}`, cls: 'primary', onClick: (w) => { const c = VS.readLineupForm(w, roster); if (!c) return false; m.sets[st.set - 1] = c; configOpen = false; VS.saveMatch(m); refresh(); } },
+      { label: `Commencer le set ${st.set}`, cls: 'primary', onClick: (w) => { const c = VS.readLineupForm(w, roster); if (!c) return false; m.sets[st.set - 1] = c; configOpen = false; VS.saveMatch(m); refresh(); if (vid) vid.resume(); } },
     ], { locked: true });
+  }
+
+  /* ---------- Vidéo YouTube ---------- */
+  function openVideo() {
+    if (!m.video || vid) return;
+    $('vidBox').hidden = false; document.body.classList.add('has-video');
+    const seen = m.events.filter(hasClip).pop(); // reprend à la dernière action datée
+    vid = VS.createVideo($('vidBox'), { id: m.video.id, start: seen ? seen.vt : m.video.start || 0, onChange: askVideo, onClose: hideVideo });
+    keepLogScroll = true; renderLog(); renderRally();
+  }
+  function closeVideo() {
+    if (!vid) return;
+    vid.destroy(); vid = null;
+    $('vidBox').hidden = true; document.body.classList.remove('has-video');
+    keepLogScroll = true; renderLog(); renderRally();
+  }
+  /* Masquer / afficher : préférence locale, pour ce match. */
+  function hideVideo() { VS.save('videoHidden', m.id); closeVideo(); }
+  function showVideo() { VS.save('videoHidden', null); openVideo(); }
+  function askVideo() {
+    const url = m.video ? 'https://youtu.be/' + m.video.id : '';
+    VS.modal('Vidéo du match', `<label class="muted small" style="display:flex;flex-direction:column;gap:3px">Lien YouTube<input type="text" id="vidUrl" value="${VS.esc(url)}" placeholder="https://youtu.be/…"></label>
+      <p class="muted small" style="margin:8px 0 0">La vidéo doit être publique ou non répertoriée, avec l’intégration autorisée. Le lien est enregistré avec le match : il devient lisible par toute personne qui a accès au site.</p>`, [
+      { label: 'Annuler', cls: 'ghost' },
+      ...(m.video ? [{ label: 'Retirer', cls: 'danger', onClick: () => { delete m.video; VS.saveMatch(m); closeVideo(); } }] : []),
+      { label: 'Enregistrer', cls: 'primary', onClick: (w) => {
+        const v = VS.parseYouTube(w.querySelector('#vidUrl').value);
+        if (!v) { VS.toast('Lien YouTube non reconnu.', 'error'); return false; }
+        m.video = { id: v.id, start: v.start }; VS.saveMatch(m); closeVideo(); showVideo();
+      } },
+    ]);
   }
 
   /* ---------- Événements UI ---------- */
@@ -620,6 +709,7 @@
   });
   $('btnJournal').onclick = () => { document.body.classList.add('jopen'); };
   $('jClose').onclick = () => { document.body.classList.remove('jopen'); };
+  $('btnVideo').onclick = () => { if (vid) hideVideo(); else if (m.video) showVideo(); else askVideo(); };
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
   /* Raccourcis : Ctrl+Z annuler, Ctrl+Y ou Ctrl+Maj+Z rétablir, Échap effacer la sélection.
@@ -664,12 +754,13 @@
     modal.el.querySelector('#luSet').addEventListener('change', (e) => { modal.el.querySelector('#luForm').innerHTML = VS.lineupForm(m.sets[+e.target.value], roster); });
   };
   $('clearSel').addEventListener('click', () => { selected = null; renderSelection(); });
-  $('journal').addEventListener('dblclick', (e) => { const row = e.target.closest('[data-edit]'); if (row) openEdit(row.dataset.edit); });
+  $('journal').addEventListener('dblclick', (e) => { if (e.target.closest('[data-vplay]')) return; const row = e.target.closest('[data-edit]'); if (row) openEdit(row.dataset.edit); });
   $('journal').addEventListener('click', (e) => {
+    const v = e.target.closest('[data-vplay]'); if (v) { document.body.classList.remove('jopen'); if (vid) vid.replay(+v.dataset.vplay); return; } // téléphone : on ferme le tiroir
     const gap = e.target.closest('[data-insert]'); if (gap) { openEdit(null, gap.dataset.insert); return; }
     const b = e.target.closest('[data-editbtn]'); if (b) openEdit(b.dataset.editbtn);
   });
-  $('rallyBox').addEventListener('click', (e) => { const b = e.target.closest('[data-editbtn]'); if (b) openEdit(b.dataset.editbtn); });
+  $('rallyBox').addEventListener('click', (e) => { const v = e.target.closest('[data-vplay]'); if (v) { if (vid) vid.replay(+v.dataset.vplay); return; } const b = e.target.closest('[data-editbtn]'); if (b) openEdit(b.dataset.editbtn); });
   document.querySelectorAll('.journal-panel .tab').forEach((b) => b.addEventListener('click', () => {
     tab = b.dataset.tab; document.querySelectorAll('.journal-panel .tab').forEach((x) => x.classList.toggle('active', x === b));
     $('journal').hidden = tab !== 'log'; $('quick').hidden = tab !== 'quick'; renderQuick();
@@ -680,6 +771,7 @@
     md.el.querySelector('.vs-modal').style.width = 'min(1050px,100%)';
   };
   renderStatic(); refresh();
+  if (m.video && VS.load('videoHidden', null) !== m.id) openVideo();
 })();
 </script>
 </body>

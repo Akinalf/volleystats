@@ -1,0 +1,254 @@
+/* VolleyStats – lecteur YouTube au-dessus de la saisie en direct.
+ * On met en pause, on saisit l'action, la vidéo repart toute seule. Chargé après core.js. */
+(function (global) {
+  'use strict';
+  const VS = global.VS;
+
+  const BACKS = [0, 0.5, 1, 2, 3];
+  const SKIPS = [0, 5, 8, 10, 12, 15, 20];
+  const RATES = [0.5, 0.75, 1, 1.25, 1.5];
+  const H_MIN = 24, H_MAX = 72, H_STEP = 6;
+  const DEFAULTS = { auto: true, back: 1, skip: 8, rate: 1, h: 36 };
+  const REPLAY_LEAD = 4; // secondes avant l'action revue, pour voir arriver la touche
+  const API_FAIL = 'Vidéo indisponible : vérifiez la connexion.';
+  const ERR_GENERIC = 'Lecture impossible : vérifiez le lien de la vidéo.';
+  const ERRORS = {
+    100: 'Vidéo introuvable ou privée.',
+    101: 'L’intégration est désactivée pour cette vidéo : autorisez-la dans YouTube Studio.',
+    150: 'L’intégration est désactivée pour cette vidéo : autorisez-la dans YouTube Studio.',
+  };
+
+  /* ====================================================================== */
+  /* Lien collé par l'utilisateur                                           */
+  /* ====================================================================== */
+  const ID_RE = /^[\w-]{11}$/;
+  function parseStart(v) {
+    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(v || '');
+    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+  }
+  function parseYouTube(text) {
+    const s = String(text == null ? '' : text).trim();
+    if (ID_RE.test(s)) return { id: s, start: 0 };
+    let u;
+    try { u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch (e) { return null; }
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+    let id = null;
+    if (host === 'youtu.be') id = parts[0];
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      if (parts[0] === 'watch') id = u.searchParams.get('v');
+      else if (['embed', 'live', 'shorts'].includes(parts[0])) id = parts[1];
+    }
+    if (!id || !ID_RE.test(id)) return null;
+    return { id, start: parseStart(u.searchParams.get('t') || u.searchParams.get('start')) };
+  }
+
+  /* ====================================================================== */
+  /* API YouTube : chargée une seule fois, à la demande                     */
+  /* ====================================================================== */
+  let apiPromise = null;
+  function loadAPI() {
+    if (apiPromise) return apiPromise;
+    apiPromise = new Promise((resolve, reject) => {
+      if (global.YT && global.YT.Player) { resolve(global.YT); return; }
+      const script = document.createElement('script');
+      let timer = null;
+      const fail = () => {
+        clearTimeout(timer); script.remove(); apiPromise = null;
+        // Sans ce nettoyage, un nouvel essai croirait le chargement déjà en cours.
+        if (global.YT && !global.YT.Player) {
+          global.YT = undefined;
+          const w = document.getElementById('www-widgetapi-script'); if (w) w.remove();
+        }
+        reject(new Error(API_FAIL));
+      };
+      const prev = global.onYouTubeIframeAPIReady;
+      global.onYouTubeIframeAPIReady = function () {
+        clearTimeout(timer);
+        if (typeof prev === 'function') prev.apply(this, arguments);
+        resolve(global.YT);
+      };
+      timer = setTimeout(fail, 15000);
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.onerror = fail;
+      document.head.appendChild(script);
+    });
+    return apiPromise;
+  }
+
+  /* ====================================================================== */
+  /* Préférences et habillage                                               */
+  /* ====================================================================== */
+  function loadPrefs() {
+    const p = Object.assign({}, DEFAULTS, VS.load('videoPrefs', {}));
+    if (typeof p.auto !== 'boolean') p.auto = DEFAULTS.auto;
+    if (!BACKS.includes(p.back)) p.back = DEFAULTS.back;
+    if (!SKIPS.includes(p.skip)) p.skip = DEFAULTS.skip;
+    if (!RATES.includes(p.rate)) p.rate = DEFAULTS.rate;
+    p.h = Number.isFinite(p.h) ? Math.min(H_MAX, Math.max(H_MIN, p.h)) : DEFAULTS.h;
+    return p;
+  }
+  function injectStyle() {
+    if (document.getElementById('vid-style')) return;
+    const css = document.createElement('style'); css.id = 'vid-style';
+    css.textContent = '.vid-frame{position:relative;height:var(--vidh,36vh);min-height:200px;background:#000;border-radius:8px;overflow:hidden}'
+      + '.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
+      + '.vid-msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;background:rgba(7,13,26,.92);color:var(--text)}'
+      + '.vid-bar{display:flex;align-items:center;gap:10px;padding:5px 2px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}'
+      + '.vid-bar label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}'
+      + '.vid-bar select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:3px 4px;font:inherit}'
+      + '.vid-bar .vid-sp{flex:1}'
+      + '.vid-frame [hidden],.vid-bar [hidden]{display:none!important}'
+      + '@media (max-width:760px){.vid-frame{height:auto;aspect-ratio:16/9;min-height:0;border-radius:0}'
+      + '.vid-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}'
+      + '.vid-bar::-webkit-scrollbar{display:none}.vid-bar>*{flex:none}.vid-bar .vid-sp{flex:1 0 0}'
+      + '.vid-bar label,.vid-bar select,.vid-bar .vs-btn{min-height:34px}.vid-bar .vid-size{display:none}}';
+    document.head.appendChild(css);
+  }
+  const fr = (n) => String(n).replace('.', ',');
+  function clock(t) {
+    const s = Math.floor(t), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    const two = (n) => String(n).padStart(2, '0');
+    return (h ? h + ':' + two(m) : m) + ':' + two(s % 60);
+  }
+  function selectHtml(name, label, values, sel, text, title) {
+    const opts = values.map((v) => `<option value="${v}"${v === sel ? ' selected' : ''}>${text(v)}</option>`).join('');
+    return `<label${title ? ` title="${title}"` : ''}>${label}<select data-pref="${name}">${opts}</select></label>`;
+  }
+
+  /* ====================================================================== */
+  /* Lecteur                                                                */
+  /* ====================================================================== */
+  function createVideo(root, opts) {
+    const prefs = loadPrefs();
+    let player = null, ready = false, started = false, destroyed = false;
+    let returnPos = null; // non nul = on revoit une action ; position du direct à retrouver
+
+    injectStyle();
+    root.innerHTML = '<div class="vid-frame"><div class="vid-player"></div><div class="vid-msg" role="alert" hidden></div></div>'
+      + '<div class="vid-bar">'
+      + `<label><input type="checkbox" data-pref="auto"${prefs.auto ? ' checked' : ''}>Reprise auto</label>`
+      + selectHtml('back', 'Retour', BACKS, prefs.back, (v) => fr(v) + ' s', 'Petit retour en arrière à la reprise, pour ne pas rater la touche suivante')
+      + selectHtml('skip', 'Après un point', SKIPS, prefs.skip, (v) => (v ? '+' + v + ' s' : 'pas de saut'), 'Saute le temps mort après un point')
+      + selectHtml('rate', 'Vitesse', RATES, prefs.rate, (v) => fr(v) + '×')
+      + '<button type="button" class="vs-btn sm ghost vid-back" hidden></button>'
+      + '<span class="vid-sp"></span>'
+      + '<button type="button" class="vs-btn sm ghost vid-size" data-act="smaller" aria-label="Réduire la vidéo" title="Réduire la vidéo">−</button>'
+      + '<button type="button" class="vs-btn sm ghost vid-size" data-act="bigger" aria-label="Agrandir la vidéo" title="Agrandir la vidéo">+</button>'
+      + '<button type="button" class="vs-btn sm ghost" data-act="change">Changer</button>'
+      + '<button type="button" class="vs-btn sm ghost" data-act="close">Masquer</button>'
+      + '</div>';
+    const msg = root.querySelector('.vid-msg');
+    const backBtn = root.querySelector('.vid-back');
+    const bar = root.querySelector('.vid-bar');
+
+    const applyHeight = () => document.documentElement.style.setProperty('--vidh', prefs.h + 'vh');
+    const savePrefs = () => VS.save('videoPrefs', prefs);
+    const showMsg = (text) => { msg.textContent = text; msg.hidden = false; };
+    applyHeight();
+
+    function setReturn(t) {
+      returnPos = t;
+      backBtn.hidden = t == null;
+      if (t != null) backBtn.textContent = '↩ Reprendre à ' + clock(t);
+    }
+    function applyRate() {
+      if (ready && player.getPlaybackRate() !== prefs.rate) player.setPlaybackRate(prefs.rate);
+    }
+    // Quitte le mode « revoir » : retour à la position du direct, en pause.
+    function goBack() {
+      const t = returnPos;
+      setReturn(null);
+      player.seekTo(t, true);
+      player.pauseVideo();
+    }
+
+    bar.addEventListener('change', (ev) => {
+      const el = ev.target, key = el.dataset.pref;
+      if (!key) return;
+      prefs[key] = key === 'auto' ? el.checked : +el.value;
+      savePrefs();
+      if (key === 'rate') applyRate();
+      el.blur(); // les raccourcis clavier de la page doivent rester actifs
+    });
+    bar.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const act = b.dataset.act;
+      if (b === backBtn) { if (ready && returnPos != null) goBack(); }
+      else if (act === 'smaller' || act === 'bigger') {
+        prefs.h = Math.min(H_MAX, Math.max(H_MIN, prefs.h + (act === 'bigger' ? H_STEP : -H_STEP)));
+        applyHeight(); savePrefs();
+      } else if (act === 'change') { if (opts.onChange) opts.onChange(); }
+      else if (act === 'close') { if (opts.onClose) opts.onClose(); }
+    });
+
+    loadAPI().then((YT) => {
+      if (destroyed) return;
+      player = new YT.Player(root.querySelector('.vid-player'), {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: opts.id,
+        width: '100%', height: '100%',
+        playerVars: { playsinline: 1, rel: 0, start: Math.floor(opts.start || 0), origin: location.origin },
+        events: {
+          onReady: () => { if (destroyed) return; ready = true; applyRate(); },
+          onStateChange: (e) => {
+            if (destroyed || e.data !== 1) return; // 1 = lecture
+            started = true; msg.hidden = true; applyRate();
+          },
+          // Vitesse changée dans le menu YouTube : on la suit au lieu de la contrer.
+          onPlaybackRateChange: (e) => {
+            if (destroyed || !RATES.includes(e.data) || e.data === prefs.rate) return;
+            prefs.rate = e.data; savePrefs();
+            bar.querySelector('select[data-pref="rate"]').value = String(e.data);
+          },
+          onError: (e) => { if (!destroyed) showMsg(ERRORS[e.data] || ERR_GENERIC); },
+        },
+      });
+    }).catch((e) => { if (!destroyed) showMsg(e && e.message === API_FAIL ? API_FAIL : ERR_GENERIC); });
+
+    return {
+      time() {
+        if (!ready) return null;
+        const t = returnPos != null ? returnPos : (started ? player.getCurrentTime() : 0);
+        return t > 0 ? Math.round(t * 10) / 10 : null;
+      },
+      afterAction({ point } = {}) {
+        if (!ready) return;
+        if (!prefs.auto) { if (returnPos != null) goBack(); return; }
+        const replaying = returnPos != null;
+        if (!replaying && player.getPlayerState() !== 2) return; // 2 = pause ; en lecture, on ne touche à rien
+        const t = replaying ? returnPos : player.getCurrentTime();
+        setReturn(null);
+        const target = point && prefs.skip > 0 ? t + prefs.skip : !point && prefs.back > 0 ? Math.max(0, t - prefs.back) : null;
+        // En mode « revoir », il faut revenir au direct même sans saut ni retour.
+        if (target != null) player.seekTo(target, true);
+        else if (replaying) player.seekTo(t, true);
+        player.playVideo();
+      },
+      replay(t) {
+        if (!ready || !Number.isFinite(t)) return;
+        if (returnPos == null) { const now = started ? player.getCurrentTime() : opts.start || 0; if (now > 0) setReturn(now); }
+        player.seekTo(Math.max(0, t - REPLAY_LEAD), true);
+        player.playVideo();
+      },
+      rewindTo(t) {
+        if (!ready || !Number.isFinite(t)) return;
+        setReturn(null);
+        player.pauseVideo();
+        player.seekTo(t, true);
+        player.pauseVideo(); // un seekTo avant toute lecture la démarrerait
+      },
+      resume() {
+        if (ready && prefs.auto && player.getPlayerState() === 2) player.playVideo();
+      },
+      destroy() {
+        destroyed = true; ready = false;
+        if (player) { try { player.destroy(); } catch (e) { /* iframe déjà retirée */ } player = null; }
+        root.innerHTML = ''; // les écouteurs partent avec les éléments
+      },
+    };
+  }
+
+  VS.parseYouTube = parseYouTube;
+  VS.createVideo = createVideo;
+})(window);
