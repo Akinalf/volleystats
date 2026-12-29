@@ -120,6 +120,7 @@
   function createVideo(root, opts) {
     const prefs = loadPrefs();
     let player = null, ready = false, started = false, destroyed = false;
+    let lastSeek = null; // dernier saut au clavier {to, at} : la position lue juste après n'est pas encore à jour
     let returnPos = null; // non nul = on revoit une action ; position du direct à retrouver
 
     injectStyle();
@@ -228,6 +229,16 @@
         player.pauseVideo();
         player.seekTo(t, true);
         player.pauseVideo(); // un seekTo avant toute lecture la démarrerait
+      },
+      toggle() {
+        if (!ready) return;
+        if ([1, 3].includes(player.getPlayerState())) player.pauseVideo(); else player.playVideo(); // 1 = lecture, 3 = chargement
+      },
+      seekBy(delta) {
+        if (!ready) return;
+        const now = Date.now(), from = lastSeek && now - lastSeek.at < 700 ? lastSeek.to : player.getCurrentTime();
+        lastSeek = { to: Math.max(0, from + delta), at: now };
+        player.seekTo(lastSeek.to, true);
       },
       resume() {
         if (ready && prefs.auto && player.getPlayerState() === 2) player.playVideo();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229f">
+<link rel="stylesheet" href="assets/app.css?v=20261229g">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -156,11 +156,11 @@
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229f"></script>
-<script src="assets/video.js?v=20261229f"></script>
-<script src="assets/config.js?v=20261229f"></script>
-<script src="assets/auth.js?v=20261229f"></script>
-<script src="assets/sync.js?v=20261229f"></script>
+<script src="assets/core.js?v=20261229g"></script>
+<script src="assets/video.js?v=20261229g"></script>
+<script src="assets/config.js?v=20261229g"></script>
+<script src="assets/auth.js?v=20261229g"></script>
+<script src="assets/sync.js?v=20261229g"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -562,8 +562,17 @@
   $('btnRedo').onclick = redo;
   /* Raccourcis : Ctrl+Z annuler, Ctrl+Y ou Ctrl+Maj+Z rétablir, Échap effacer la sélection.
      Inactifs pendant la saisie dans un champ ou quand une fenêtre est ouverte. */
+  const typing = (e) => (e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable]')) || document.querySelector('.vs-modal-wrap');
+  // Espace et ← → commandent la vidéo depuis toute la page (sinon Espace recliquerait le dernier bouton utilisé).
+  const videoKey = (e) => vid && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && [' ', 'ArrowLeft', 'ArrowRight'].includes(e.key);
+  document.addEventListener('keyup', (e) => { if (e.key === ' ' && videoKey(e) && !typing(e)) e.preventDefault(); });
   document.addEventListener('keydown', (e) => {
-    if ((e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable]')) || document.querySelector('.vs-modal-wrap')) return;
+    if (typing(e)) return;
+    if (videoKey(e)) {
+      e.preventDefault();
+      if (e.key !== ' ') vid.seekBy(e.key === 'ArrowLeft' ? -5 : 5); else if (!e.repeat) vid.toggle();
+      return;
+    }
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (mod && !e.altKey && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if (mod && !e.altKey && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
