@@ -82,6 +82,8 @@
   .og i{font-style:normal;font-size:12px;color:#93c5fd;grid-column:span 3}.og i+i{color:#fca5a5;grid-column:span 2}
   .modal-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modal-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
   .quick-wrap{overflow:auto}
+  /* Les libellés passent à la ligne : pas de défilement horizontal, sauf sur téléphone. */
+  .help-t{min-width:680px}.help-t th,.help-t td{white-space:normal;text-align:left;line-height:1.3}.help-t th{white-space:nowrap}
   /* État de synchro dans l'en-tête : en bas de page, il couvrirait les boutons adverses ou le journal. */
   #vs-sync-badge{position:absolute!important;bottom:auto!important;top:9px!important;right:104px!important;z-index:50!important}
 
@@ -606,8 +608,8 @@
   });
   $('helpGrades').onclick = () => {
     const rows = VS.GRADE_ORDER.map((g) => `<tr><td>${VS.gchip(g)} ${VS.esc(VS.GRADES[g].label)}</td>${['S','R','A','V','B','D','X'].map((s) => `<td title="Pour l'adversaire : ${VS.esc(VS.oppHint(s,g))}">${VS.esc(VS.hint(s,g) || '—')}</td>`).join('')}</tr>`).join('');
-    const md = VS.modal('Signification des qualités', `<div class="table-wrap"><table class="vs-table"><thead><tr><th>Valeur</th><th>Serv.</th><th>Récep.</th><th>Attaque</th><th>Balle facile</th><th>Contre</th><th>Défense</th><th>Relance</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small">Survolez une case pour voir ce que la qualité implique pour l'adversaire. Une passe ne reçoit pas de note : on enregistre uniquement sa cible. Une faute de passe est saisie avec le bouton Faute.</p>`, [{ label: 'Fermer' }]);
-    md.el.querySelector('.vs-modal').style.width = 'min(1050px,100%)';
+    const md = VS.modal('Signification des qualités', `<div class="table-wrap"><table class="vs-table help-t"><thead><tr><th>Valeur</th><th>Serv.</th><th>Récep.</th><th>Attaque</th><th>Balle facile</th><th>Contre</th><th>Défense</th><th>Relance</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small">Survolez une case pour voir ce que la qualité implique pour l'adversaire. Une passe ne reçoit pas de note : on enregistre uniquement sa cible. Une faute de passe est saisie avec le bouton « = Faute de passe ».</p>`, [{ label: 'Fermer' }]);
+    md.el.querySelector('.vs-modal').style.width = 'min(1120px,100%)';
   };
   videoLabel(); refresh();
   if (m.video && VS.load('videoHidden', null) !== m.id) openVideo();
