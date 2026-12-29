@@ -7,7 +7,9 @@
   const BACKS = [0.1, 0.25, 0.5, 0.75, 1];
   const SKIPS = [0, 5, 8, 10, 12, 15, 20];
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-  const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1 };
+  const SIZES = [1, 0.7, 0.45]; // part de la largeur disponible
+  const SIZE_NAMES = { 1: 'grande', 0.7: 'moyenne', 0.45: 'petite' };
+  const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1, size: 1 };
   const REPLAY_LEAD = 4; // secondes avant l'action revue, pour voir arriver la touche
   const API_FAIL = 'Vidéo indisponible : vérifiez la connexion.';
   const ERR_GENERIC = 'Lecture impossible : vérifiez le lien de la vidéo.';
@@ -84,12 +86,13 @@
     if (!BACKS.includes(p.back)) p.back = DEFAULTS.back;
     if (!SKIPS.includes(p.skip)) p.skip = DEFAULTS.skip;
     if (!RATES.includes(p.rate)) p.rate = DEFAULTS.rate;
+    if (!SIZES.includes(p.size)) p.size = DEFAULTS.size;
     return p;
   }
   function injectStyle() {
     if (document.getElementById('vid-style')) return;
     const css = document.createElement('style'); css.id = 'vid-style';
-    css.textContent = '.vid-frame{position:relative;aspect-ratio:16/9;width:100%;max-height:var(--vidmax,none);background:#000;border-radius:8px;overflow:hidden}'
+    css.textContent = '.vid-frame{position:relative;aspect-ratio:16/9;width:calc(min(100%,var(--vidmax,9999px)*16/9)*var(--vidsize,1));min-width:200px;margin:0 auto;background:#000;border-radius:8px;overflow:hidden}'
       + '.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
       + '.vid-msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;background:rgba(7,13,26,.92);color:var(--text)}'
       + '.vid-bar{display:flex;align-items:center;gap:10px;padding:5px 2px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}'
@@ -130,6 +133,7 @@
       + selectHtml('back', 'Reculer de', BACKS, prefs.back, (v) => fr(v) + ' s', 'Petit retour en arrière à la reprise, pour ne pas rater la touche suivante')
       + selectHtml('skip', 'Après un point', SKIPS, prefs.skip, (v) => (v ? '+' + v + ' s' : 'pas de saut'), 'Saute le temps mort après un point')
       + selectHtml('rate', 'Vitesse', RATES, prefs.rate, (v) => fr(v) + '×')
+      + selectHtml('size', 'Taille', SIZES, prefs.size, (v) => SIZE_NAMES[v], 'Réduit la vidéo pour laisser plus de place à l’historique')
       + '<button type="button" class="vs-btn sm ghost vid-back" hidden></button>'
       + '<span class="vid-sp"></span>'
       + '<button type="button" class="vs-btn sm ghost" data-act="change">Changer</button>'
@@ -147,6 +151,11 @@
       backBtn.hidden = t == null;
       if (t != null) backBtn.textContent = '↩ Reprendre à ' + clock(t);
     }
+    function applySize() {
+      root.style.setProperty('--vidsize', prefs.size);
+      root.dataset.size = SIZE_NAMES[prefs.size];
+    }
+    applySize();
     function applyRate() {
       if (ready && player.getPlaybackRate() !== prefs.rate) player.setPlaybackRate(prefs.rate);
     }
@@ -164,6 +173,7 @@
       prefs[key] = key === 'auto' ? el.checked : +el.value;
       savePrefs();
       if (key === 'rate') applyRate();
+      if (key === 'size') applySize();
       el.blur(); // les raccourcis clavier de la page doivent rester actifs
     });
     bar.addEventListener('click', (ev) => {

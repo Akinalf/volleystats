@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229h">
+<link rel="stylesheet" href="assets/app.css?v=20261229i">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -111,6 +111,10 @@
     body.has-video .left{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
     body.has-video .vidbox{display:contents}body.has-video .vid-bar{grid-column:1/-1;grid-row:2}body.has-video .vid-frame{grid-column:1;grid-row:1}
     body.has-video .jlog{grid-column:2;grid-row:1;height:0;min-height:100%}
+    /* Vidéo réduite : le journal prend la largeur libérée. */
+    body.has-video .vid-frame{width:100%;align-self:start}
+    body.has-video .left:has([data-size="moyenne"]){grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(230px,auto)}
+    body.has-video .left:has([data-size="petite"]){grid-template-columns:minmax(0,1fr) minmax(0,3fr);grid-template-rows:minmax(230px,auto)}
   }
   /* Téléphone : vidéo collée en haut, saisie dessous, journal en bas de page. */
   @media(max-width:760px){
@@ -156,11 +160,11 @@
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229h"></script>
-<script src="assets/video.js?v=20261229h"></script>
-<script src="assets/config.js?v=20261229h"></script>
-<script src="assets/auth.js?v=20261229h"></script>
-<script src="assets/sync.js?v=20261229h"></script>
+<script src="assets/core.js?v=20261229i"></script>
+<script src="assets/video.js?v=20261229i"></script>
+<script src="assets/config.js?v=20261229i"></script>
+<script src="assets/auth.js?v=20261229i"></script>
+<script src="assets/sync.js?v=20261229i"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
