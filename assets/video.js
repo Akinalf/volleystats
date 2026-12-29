@@ -124,7 +124,8 @@
     const prefs = loadPrefs();
     let player = null, ready = false, started = false, destroyed = false;
     let lastSeek = null; // dernier saut au clavier {to, at} : la position lue juste après n'est pas encore à jour
-    let returnPos = null; // non nul = on revoit une action ; position du direct à retrouver
+    let returnPos = null; // non nul = on revoit une action ; position quittée, proposée par le bouton « Reprendre à »
+    let returnTimer = null;
 
     injectStyle();
     root.innerHTML = '<div class="vid-frame"><div class="vid-player"></div><div class="vid-msg" role="alert" hidden></div></div>'
@@ -148,6 +149,15 @@
 
     function setReturn(t) {
       returnPos = t;
+      clearInterval(returnTimer);
+      if (t != null) {
+        // Une fois la position rattrapée en lecture normale, le bouton n'a plus d'objet.
+        let before = false;
+        returnTimer = setInterval(() => {
+          const now = player.getCurrentTime();
+          if (now < t - 1) before = true; else if (before && now >= t) setReturn(null);
+        }, 500);
+      }
       backBtn.hidden = t == null;
       if (t != null) backBtn.textContent = '↩ Reprendre à ' + clock(t);
     }
@@ -159,7 +169,7 @@
     function applyRate() {
       if (ready && player.getPlaybackRate() !== prefs.rate) player.setPlaybackRate(prefs.rate);
     }
-    // Quitte le mode « revoir » : retour à la position du direct, en pause.
+    // Seul le bouton ramène à la position quittée : jamais de saut automatique pendant la saisie.
     function goBack() {
       const t = returnPos;
       setReturn(null);
@@ -219,20 +229,14 @@
     return {
       time() {
         if (!ready) return null;
-        const t = returnPos != null ? returnPos : (started ? player.getCurrentTime() : 0);
+        const t = started ? player.getCurrentTime() : 0;
         return t > 0 ? Math.round(t * 10) / 10 : null;
       },
       afterAction({ point } = {}) {
-        if (!ready) return;
-        if (!prefs.auto) { if (returnPos != null) goBack(); return; }
-        const replaying = returnPos != null;
-        if (!replaying && player.getPlayerState() !== 2) return; // 2 = pause ; en lecture, on ne touche à rien
-        const t = replaying ? returnPos : player.getCurrentTime();
-        setReturn(null);
+        if (!ready || !prefs.auto || player.getPlayerState() !== 2) return; // 2 = pause ; en lecture, on ne touche à rien
+        const t = player.getCurrentTime();
         const target = point && prefs.skip > 0 ? t + prefs.skip : !point && prefs.back > 0 ? Math.max(0, t - prefs.back) : null;
-        // En mode « revoir », il faut revenir au direct même sans saut ni retour.
         if (target != null) player.seekTo(target, true);
-        else if (replaying) player.seekTo(t, true);
         player.playVideo();
       },
       replay(t) {
@@ -262,7 +266,7 @@
         if (ready && prefs.auto && player.getPlayerState() === 2) player.playVideo();
       },
       destroy() {
-        destroyed = true; ready = false; global.removeEventListener('blur', takeKeysBack);
+        destroyed = true; ready = false; clearInterval(returnTimer); global.removeEventListener('blur', takeKeysBack);
         if (player) { try { player.destroy(); } catch (e) { /* iframe déjà retirée */ } player = null; }
         root.innerHTML = ''; // les écouteurs partent avec les éléments
       },
