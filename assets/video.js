@@ -174,6 +174,14 @@
       else if (act === 'close') { if (opts.onClose) opts.onClose(); }
     });
 
+    // Après un clic dans la vidéo, YouTube garderait le clavier (avec ses propres sauts) : on le rend à la page.
+    const frame = root.querySelector('.vid-frame');
+    const takeKeysBack = () => setTimeout(() => {
+      const el = document.activeElement;
+      if (!destroyed && !document.fullscreenElement && el && el.tagName === 'IFRAME' && frame.contains(el)) { el.blur(); global.focus(); }
+    }, 150);
+    global.addEventListener('blur', takeKeysBack);
+
     loadAPI().then((YT) => {
       if (destroyed) return;
       player = new YT.Player(root.querySelector('.vid-player'), {
@@ -244,7 +252,7 @@
         if (ready && prefs.auto && player.getPlayerState() === 2) player.playVideo();
       },
       destroy() {
-        destroyed = true; ready = false;
+        destroyed = true; ready = false; global.removeEventListener('blur', takeKeysBack);
         if (player) { try { player.destroy(); } catch (e) { /* iframe déjà retirée */ } player = null; }
         root.innerHTML = ''; // les écouteurs partent avec les éléments
       },
