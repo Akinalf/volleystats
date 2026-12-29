@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229l">
+<link rel="stylesheet" href="assets/app.css?v=20261229m">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -63,7 +63,7 @@
   .gr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:0}
   .gr button{min-width:0;min-height:0;border:0;border-radius:8px;color:#fff;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:12px;line-height:1.12;text-align:center;overflow:hidden;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.4)}
   .gr button b{font-size:20px;line-height:1}.gr button small{display:none;font-size:11px;opacity:.92}.gr button:hover{filter:brightness(1.18)}
-  .pr:not(:first-child) .gr button{filter:saturate(.75) brightness(.8)}.pr:not(:first-child) .gr button:hover{filter:none}
+  .pr:not(:first-child) .gr button{filter:saturate(.75) brightness(.8)}.pr:not(:first-child) .gr button:hover{filter:none}.now.picked .pr .gr button{filter:none}.now.picked .who{border-color:var(--accent)!important}
   .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr) 38px;gap:6px;border-top:3px solid #dbe6f7;padding-top:6px;min-height:0}
   .zones button{min-height:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;cursor:pointer}.zones button:hover{border-color:var(--accent);background:#263759}
   .zones button b{font-size:21px;line-height:1.1}.zones button span{font-size:13px;color:#c4d2ea}.zones .back{background:#121c33}
@@ -88,7 +88,7 @@
   #vs-sync-badge{position:absolute!important;bottom:auto!important;top:9px!important;right:104px!important;z-index:50!important}
 
   @media(min-height:901px) and (min-width:1101px){:root{--row:104px}.gr button{font-size:13px}.gr button b{font-size:26px}.gr button small{display:block}.who b{font-size:17px}.court button,.ac button{height:52px}.court .off{height:44px}.og button{height:62px}}
-  @media(max-width:1500px) and (min-width:1101px){.work{grid-template-columns:minmax(0,1fr) 520px}.pr{grid-template-columns:110px minmax(0,1fr)}}
+  @media(max-width:1500px) and (min-width:1101px){.work{grid-template-columns:minmax(0,1fr) 520px}.gr button{font-size:11.5px}.pr{grid-template-columns:110px minmax(0,1fr)}}
   @media(max-height:760px) and (min-width:1101px){
     :root{--row:50px;--g:7px}.vs-header{padding:3px 12px}.work{padding:7px 10px;gap:10px}.vidbox{--vidmax:calc(100vh - 190px)}
     .sboard{padding:3px 10px}.team .pts{font-size:32px}.fix{flex-direction:row}.team .srv.on{font-size:11px}
@@ -160,11 +160,11 @@
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229l"></script>
-<script src="assets/video.js?v=20261229l"></script>
-<script src="assets/config.js?v=20261229l"></script>
-<script src="assets/auth.js?v=20261229l"></script>
-<script src="assets/sync.js?v=20261229l"></script>
+<script src="assets/core.js?v=20261229m"></script>
+<script src="assets/video.js?v=20261229m"></script>
+<script src="assets/config.js?v=20261229m"></script>
+<script src="assets/auth.js?v=20261229m"></script>
+<script src="assets/sync.js?v=20261229m"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -176,7 +176,7 @@
   VS.save('current', m.id); VS.header('entry', m);
   const roster = VS.useMatchRoster(m);
   let R, st, configOpen = false, flashId = null;
-  let pick = null;     // choix manuel {player, skill} ; null = les suggestions sont affichées
+  let pick = null;     // choix manuel {player, skills} : une ou deux actions proposées ; null = les suggestions sont affichées
   let redoStack = [];  // saisies annulées, rétablies avec Ctrl+Y
   let keepLogScroll = false; // garder la position du journal au prochain rendu (correction ✎)
   let RI = null;              // rejeu servant à la pré-sélection (le match entier, ou jusqu’à un point d’insertion)
@@ -262,7 +262,7 @@
   }
   function renderNow() {
     const box = $('rows'), sug = suggestions();
-    const list = !pick ? sug : pick.skill ? [pick] : []; // joueur choisi sans action : on attend l'action
+    const list = !pick ? sug : pick.skills.map((skill) => ({ player: pick.player, skill })); // joueur choisi sans action : on attend l'action
     $('nowT').textContent = st.over ? 'Match terminé' : pick ? 'Votre choix' : 'Et maintenant ?';
     $('clearSel').hidden = !pick; box.parentNode.classList.toggle('picked', !!pick);
     const isPass = !!list.length && list[0].skill === 'E';
@@ -279,7 +279,7 @@
     $('court').innerHTML = [3, 2, 1, 4, 5, 0].map((i) => btn(view.slots[i], 'P' + (i + 1), '')).join('')
       + (view.off == null ? [] : [view.off]).concat(bench).map((n) => btn(n, n === st.libero ? 'L' : 'banc', 'off')).join('');
     $('acT').textContent = pick ? 'Action de ' + VS.player(pick.player, roster).name : 'Son action';
-    $('acts').innerHTML = SKILL_LIST.map((s) => `<button data-skill="${s}" class="${s === 'F' ? 'f' : ''} ${pick && pick.skill === s ? 'sel' : ''}" title="${s === 'F' ? 'Faute diverse (filet, double…) : enregistrée directement' : ''}" ${pick && !st.over ? '' : 'disabled'}>${s === 'F' ? 'Faute' : VS.esc(VS.SKILLS[s].label)}</button>`).join('');
+    $('acts').innerHTML = SKILL_LIST.map((s) => `<button data-skill="${s}" class="${s === 'F' ? 'f' : ''} ${pick && pick.skills.includes(s) ? 'sel' : ''}" title="${s === 'F' ? 'Faute diverse (filet, double…) : enregistrée directement' : ''}" ${pick && !st.over ? '' : 'disabled'}>${s === 'F' ? 'Faute' : VS.esc(VS.SKILLS[s].label)}</button>`).join('');
   }
   function renderPick() { renderNow(); renderOther(); }
   /* Téléphone : ramène les qualités juste sous la vidéo quand la page a défilé plus bas. */
@@ -288,6 +288,15 @@
     const top = $('rows').parentNode.getBoundingClientRect().top - (vid ? $('vidBox').offsetHeight : 0) - 4;
     if (top < 0) window.scrollBy(0, top);
   }
+  /* Ballon venant d'en face : contre ou relance pour un avant, défense ou relance pour un arrière. */
+  function ballOver(n) {
+    const front = [1, 2, 3].includes(VS.courtView(st, roster).slots.indexOf(n));
+    const acts = currentRallyEvents().events.filter((e) => VS.isAction(e)), last = acts[acts.length - 1];
+    // Notre attaque ou notre service revient : la relance passe devant.
+    const back = !!last && VS.teamOf(last) === 'us' && (last.skill === 'A' || (last.skill === 'S' && last.grade === '/'));
+    const own = front ? 'B' : 'D';
+    return back ? ['X', own] : [own, 'X'];
+  }
   function choosePlayer(n) {
     if (locked()) return;
     if (pick && pick.player === n) pick = null;
@@ -295,14 +304,14 @@
       // L'action attendue à ce moment est déjà choisie : souvent, il ne reste que la qualité à cliquer.
       const sug = suggestions(), own = sug.find((x) => x.player === n), ctx = sug.find((x) => x.skill !== 'B');
       const skill = own ? own.skill : ctx ? ctx.skill : null;
-      pick = { player: n, skill: skill === 'S' && n !== st.lineup[0] ? null : skill };
+      pick = { player: n, skills: ['B', 'D', 'X'].includes(skill) ? ballOver(n) : !skill || (skill === 'S' && n !== st.lineup[0]) ? [] : [skill] };
     }
     renderPick(); showNow();
   }
   function chooseSkill(s) {
     if (locked() || !pick) return;
     if (s === 'F') { commit(pick.player, 'F', '='); return; } // enregistrée directement
-    pick = { player: pick.player, skill: s }; renderPick(); showNow();
+    pick = { player: pick.player, skills: [s] }; renderPick(); showNow();
   }
   function appendEvent(ev) {
     if (locked()) return;
