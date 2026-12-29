@@ -126,6 +126,7 @@
     let lastSeek = null; // dernier saut au clavier {to, at} : la position lue juste après n'est pas encore à jour
     let returnPos = null; // non nul = on revoit une action ; position quittée, proposée par le bouton « Reprendre à »
     let returnTimer = null;
+    let skipTimer = null; // contrôle du saut après un point
 
     injectStyle();
     root.innerHTML = '<div class="vid-frame"><div class="vid-player"></div><div class="vid-msg" role="alert" hidden></div></div>'
@@ -237,7 +238,13 @@
         if (!state) return;
         const t = player.getCurrentTime();
         if (point) { // temps mort sauté dans tous les cas, en pause comme en lecture
-          if (prefs.skip > 0) player.seekTo(t + prefs.skip, true);
+          if (prefs.skip > 0) {
+            const target = t + prefs.skip;
+            player.seekTo(target, true);
+            // Il arrive que YouTube ignore un saut demandé pendant un changement d'état : on le redemande une fois.
+            clearTimeout(skipTimer);
+            skipTimer = setTimeout(() => { if (ready && player.getCurrentTime() < target - 1) player.seekTo(target, true); }, 600);
+          }
           if (prefs.auto) player.playVideo();
         } else if (prefs.auto && state === 2) { // en lecture, une simple action ne touche à rien
           if (prefs.back > 0) player.seekTo(Math.max(0, t - prefs.back), true);
@@ -246,12 +253,14 @@
       },
       replay(t) {
         if (!ready || !Number.isFinite(t)) return;
+        clearTimeout(skipTimer);
         if (returnPos == null) { const now = started ? player.getCurrentTime() : opts.start || 0; if (now > 0) setReturn(now); }
         player.seekTo(Math.max(0, t - REPLAY_LEAD), true);
         player.playVideo();
       },
       rewindTo(t) {
         if (!ready || !Number.isFinite(t)) return;
+        clearTimeout(skipTimer);
         setReturn(null);
         player.pauseVideo();
         player.seekTo(t, true);
@@ -263,6 +272,7 @@
       },
       seekBy(delta) {
         if (!ready) return;
+        clearTimeout(skipTimer);
         const now = Date.now(), from = lastSeek && now - lastSeek.at < 700 ? lastSeek.to : player.getCurrentTime();
         lastSeek = { to: Math.max(0, from + delta), at: now };
         player.seekTo(lastSeek.to, true);
@@ -271,7 +281,7 @@
         if (ready && prefs.auto && player.getPlayerState() === 2) player.playVideo();
       },
       destroy() {
-        destroyed = true; ready = false; clearInterval(returnTimer); global.removeEventListener('blur', takeKeysBack);
+        destroyed = true; ready = false; clearInterval(returnTimer); clearTimeout(skipTimer); global.removeEventListener('blur', takeKeysBack);
         if (player) { try { player.destroy(); } catch (e) { /* iframe déjà retirée */ } player = null; }
         root.innerHTML = ''; // les écouteurs partent avec les éléments
       },

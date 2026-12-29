@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229m">
+<link rel="stylesheet" href="assets/app.css?v=20261229n">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -160,11 +160,11 @@
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229m"></script>
-<script src="assets/video.js?v=20261229m"></script>
-<script src="assets/config.js?v=20261229m"></script>
-<script src="assets/auth.js?v=20261229m"></script>
-<script src="assets/sync.js?v=20261229m"></script>
+<script src="assets/core.js?v=20261229n"></script>
+<script src="assets/video.js?v=20261229n"></script>
+<script src="assets/config.js?v=20261229n"></script>
+<script src="assets/auth.js?v=20261229n"></script>
+<script src="assets/sync.js?v=20261229n"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -639,6 +639,27 @@
   };
   videoLabel(); refresh();
   if (m.video && VS.load('videoHidden', null) !== m.id) openVideo();
+
+  /* ---------- Page restée ouverte pendant une mise à jour ---------- */
+  const versionOf = (html) => (/core\.js\?v=(\w+)/.exec(html) || [])[1];
+  const myVersion = versionOf(document.documentElement.innerHTML);
+  let checkedAt = Date.now();
+  async function checkVersion() {
+    if (document.hidden || $('newVer') || Date.now() - checkedAt < 60000) return;
+    checkedAt = Date.now();
+    try {
+      const v = versionOf(await (await fetch(location.pathname, { cache: 'no-store' })).text());
+      if (!v || !myVersion || v === myVersion || $('newVer')) return;
+      const b = document.createElement('button');
+      b.id = 'newVer'; b.type = 'button'; b.className = 'vs-btn primary'; b.textContent = 'Nouvelle version : recharger la page';
+      b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:70;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+      b.onclick = () => location.reload(); // la saisie est déjà enregistrée, la vidéo reprend à la dernière action
+      document.body.appendChild(b);
+    } catch (e) { /* hors connexion : on réessaiera */ }
+  }
+  setInterval(checkVersion, 120000);
+  document.addEventListener('visibilitychange', checkVersion);
+  window.addEventListener('focus', checkVersion);
 })();
 </script>
 </body>
