@@ -201,6 +201,17 @@
     return 'Faute diverse';
   }
 
+  /* Qui est vraiment sur le terrain : le libéro prend la place du central arrière, sauf quand celui-ci sert.
+     slots = joueurs de P1 à P6 ; off = celui des deux qui est sorti (libéro ou central). */
+  function courtView(st, roster) {
+    const slots = st.lineup.slice(), lib = st.libero;
+    if (lib == null || slots.includes(lib)) return { slots, off: null };
+    const i = [4, 5, 0].find((k) => player(slots[k], roster).pos === 'C' && !(k === 0 && st.weServe));
+    if (i === undefined) return { slots, off: lib };
+    const off = slots[i]; slots[i] = lib;
+    return { slots, off };
+  }
+
   /* ====================================================================== */
   /* Rejeu du match : score, sets, rotations, service                       */
   /* ====================================================================== */
@@ -615,7 +626,7 @@
     SKILLS, GRADES, GRADE_ORDER, FREE_GRADES, gradesFor, gradeColor, gradeOrder, POSITIONS, TARGETS, TARGET_ORDER, OPP_ACTIONS,
     esc, uid, pct, fmtDate, load, save, listMatches, getMatch, saveMatch, deleteMatch, currentMatch,
     baseRoster, useMatchRoster, player, pname, rosterText, parseRoster, defaultLineup, defaultLibero, lineupForm, readLineupForm, newMatch,
-    teamOf, isAction, pointWinner, pointReason, replay, computeStats, deriveOpp, setsAnalysis,
+    teamOf, isAction, pointWinner, pointReason, replay, courtView, computeStats, deriveOpp, setsAnalysis,
     hint, oppHint, gchip, describe, describeText, toast, modal, header, downloadFile, downloadCSV, exportCSV, createDemoMatch,
   };
 })(window);

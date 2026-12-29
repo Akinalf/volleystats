@@ -7,8 +7,7 @@
   const BACKS = [0, 0.5, 1, 2, 3];
   const SKIPS = [0, 5, 8, 10, 12, 15, 20];
   const RATES = [0.5, 0.75, 1, 1.25, 1.5];
-  const H_MIN = 24, H_MAX = 72, H_STEP = 6;
-  const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1, h: 36 };
+  const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1 };
   const REPLAY_LEAD = 4; // secondes avant l'action revue, pour voir arriver la touche
   const API_FAIL = 'Vidéo indisponible : vérifiez la connexion.';
   const ERR_GENERIC = 'Lecture impossible : vérifiez le lien de la vidéo.';
@@ -85,13 +84,12 @@
     if (!BACKS.includes(p.back)) p.back = DEFAULTS.back;
     if (!SKIPS.includes(p.skip)) p.skip = DEFAULTS.skip;
     if (!RATES.includes(p.rate)) p.rate = DEFAULTS.rate;
-    p.h = Number.isFinite(p.h) ? Math.min(H_MAX, Math.max(H_MIN, p.h)) : DEFAULTS.h;
     return p;
   }
   function injectStyle() {
     if (document.getElementById('vid-style')) return;
     const css = document.createElement('style'); css.id = 'vid-style';
-    css.textContent = '.vid-frame{position:relative;height:var(--vidh,36vh);min-height:200px;background:#000;border-radius:8px;overflow:hidden}'
+    css.textContent = '.vid-frame{position:relative;aspect-ratio:16/9;width:100%;max-height:var(--vidmax,none);background:#000;border-radius:8px;overflow:hidden}'
       + '.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
       + '.vid-msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;background:rgba(7,13,26,.92);color:var(--text)}'
       + '.vid-bar{display:flex;align-items:center;gap:10px;padding:5px 2px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}'
@@ -99,10 +97,10 @@
       + '.vid-bar select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:3px 4px;font:inherit}'
       + '.vid-bar .vid-sp{flex:1}'
       + '.vid-frame [hidden],.vid-bar [hidden]{display:none!important}'
-      + '@media (max-width:760px){.vid-frame{height:auto;aspect-ratio:16/9;min-height:0;border-radius:0}'
+      + '@media (max-width:760px){.vid-frame{border-radius:0}'
       + '.vid-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}'
       + '.vid-bar::-webkit-scrollbar{display:none}.vid-bar>*{flex:none}.vid-bar .vid-sp{flex:1 0 0}'
-      + '.vid-bar label,.vid-bar select,.vid-bar .vs-btn{min-height:34px}.vid-bar .vid-size{display:none}}';
+      + '.vid-bar label,.vid-bar select,.vid-bar .vs-btn{min-height:34px}}';
     document.head.appendChild(css);
   }
   const fr = (n) => String(n).replace('.', ',');
@@ -133,8 +131,6 @@
       + selectHtml('rate', 'Vitesse', RATES, prefs.rate, (v) => fr(v) + '×')
       + '<button type="button" class="vs-btn sm ghost vid-back" hidden></button>'
       + '<span class="vid-sp"></span>'
-      + '<button type="button" class="vs-btn sm ghost vid-size" data-act="smaller" aria-label="Réduire la vidéo" title="Réduire la vidéo">−</button>'
-      + '<button type="button" class="vs-btn sm ghost vid-size" data-act="bigger" aria-label="Agrandir la vidéo" title="Agrandir la vidéo">+</button>'
       + '<button type="button" class="vs-btn sm ghost" data-act="change">Changer</button>'
       + '<button type="button" class="vs-btn sm ghost" data-act="close">Masquer</button>'
       + '</div>';
@@ -142,10 +138,8 @@
     const backBtn = root.querySelector('.vid-back');
     const bar = root.querySelector('.vid-bar');
 
-    const applyHeight = () => document.documentElement.style.setProperty('--vidh', prefs.h + 'vh');
     const savePrefs = () => VS.save('videoPrefs', prefs);
     const showMsg = (text) => { msg.textContent = text; msg.hidden = false; };
-    applyHeight();
 
     function setReturn(t) {
       returnPos = t;
@@ -175,10 +169,7 @@
       const b = ev.target.closest('button'); if (!b) return;
       const act = b.dataset.act;
       if (b === backBtn) { if (ready && returnPos != null) goBack(); }
-      else if (act === 'smaller' || act === 'bigger') {
-        prefs.h = Math.min(H_MAX, Math.max(H_MIN, prefs.h + (act === 'bigger' ? H_STEP : -H_STEP)));
-        applyHeight(); savePrefs();
-      } else if (act === 'change') { if (opts.onChange) opts.onChange(); }
+      else if (act === 'change') { if (opts.onChange) opts.onChange(); }
       else if (act === 'close') { if (opts.onClose) opts.onClose(); }
     });
 

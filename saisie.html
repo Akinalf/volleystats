@@ -4,248 +4,164 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229b">
+<link rel="stylesheet" href="assets/app.css?v=20261229c">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1220">
 <style>
-  html,body{height:100%;overflow:hidden}
-  body{display:flex;flex-direction:column;min-height:600px}
-  .board{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;flex:none;min-height:58px}
-  .score{display:flex;align-items:center;gap:8px}.score-team{display:flex;align-items:center;gap:6px}.score-team .name{font-weight:700}.score-team .sets{font:700 13px Consolas,monospace;background:var(--panel2);border-radius:5px;padding:2px 6px;color:var(--muted)}.score-team .pts{font:700 30px/1 Consolas,monospace}.score-team.us .pts{color:#93c5fd}.score-team.them .pts{color:#fca5a5}
-  .srv{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(255,183,3,.18);visibility:hidden}.srv.on{visibility:visible}
-  .board-mid{text-align:center;color:var(--muted);font-size:12px}.board-mid b{color:var(--text);font-size:14px}.setchips span{font:11px Consolas,monospace;background:var(--panel2);border-radius:4px;padding:1px 5px;margin:0 1px}
-  .board-actions{display:flex;align-items:center;gap:5px}.board-actions .vs-btn{padding:5px 8px;font-size:12px}
-  .work{display:grid;grid-template-columns:minmax(620px,1.3fr) minmax(240px,.55fr) minmax(360px,.9fr);gap:8px;padding:8px 12px 8px;flex:1;min-height:0}
-  .panel{min-width:0}.players-panel,.select-panel,.rally-panel{display:flex;flex-direction:column;min-height:0;gap:6px;padding:8px}
-  .p-head,.headrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}.p-head h3{margin:0}.p-head .muted{font-size:11px}
-  .view-toggle{display:flex;gap:3px}.view-toggle .vs-btn{padding:3px 7px;font-size:11px}
-  .matrix-wrap{min-height:0;flex:1;overflow:auto;border:1px solid var(--line);border-radius:6px}
-  .matrix{display:grid;grid-template-columns:minmax(132px,1.35fr) repeat(9,minmax(42px,.62fr));grid-auto-rows:minmax(25px,1fr);min-height:100%;align-content:stretch;gap:1px;background:var(--line)}
-  .mh,.who,.cell{display:flex;align-items:center;justify-content:center;min-width:0;background:var(--panel);padding:2px 3px}
-  .mh{position:sticky;top:0;z-index:3;background:#0d1729;color:var(--muted);font-size:11px;line-height:1.05;text-align:center;font-weight:600;cursor:default}
-  .mh.fault-h{color:#fca5a5}.mh.hover-col{color:var(--accent);background:#243452}
-  .who{justify-content:flex-start;gap:5px;cursor:default;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .who .pos{flex:none;color:#9fb3d1;font:10px Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 3px}
-  .who .num{flex:none;font:700 12px Consolas,monospace;color:var(--text)}.who .pname{overflow:hidden;text-overflow:ellipsis}
-  .who.off{color:var(--muted);opacity:.55}.who.row-hover{background:#243452;color:var(--text)}.who.row-sel{box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
-  .who.section-top,.cell.section-top{border-top:2px solid #536684}
-  .cell{padding:2px;cursor:pointer;background:var(--panel);transition:background .08s,box-shadow .08s}.cell:hover,.cell.col-hover{background:#243452}.cell:hover .act-letter,.cell.col-hover .act-letter{color:#dae6fa}
-  .cell .act-letter{color:#42516d;font:600 11px Consolas,monospace}.cell.selected{background:#40340d;box-shadow:inset 0 0 0 2px var(--accent)}.cell.selected .act-letter{color:var(--accent)}
-  .cell.cue-serve{background:#0f4f5c;box-shadow:inset 0 0 0 2px #22d3ee}.cell.cue-att{background:#7c3a0a;box-shadow:inset 0 0 0 2px #fb923c}.cell.cue-recv{background:#1c3f78;box-shadow:inset 0 0 0 2px #60a5fa}.cell.cue-set{background:#14532d;box-shadow:inset 0 0 0 2px #4ade80}
-  .cell.cue-serve .act-letter,.cell.cue-recv .act-letter,.cell.cue-att .act-letter,.cell.cue-set .act-letter{color:#fff}
-  .cell.fault-cell:hover{background:#3e1b28}.cell.fault-cell .act-letter{color:#78404b}
-  .matrix-legend{font-size:10px;color:var(--muted);padding:2px 0;flex:none}
-  .sel-status{height:44px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:5px;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:#0d1729;font-size:12px}.sel-status .msg{overflow:hidden;text-overflow:ellipsis}.sel-status.wait{border-color:#9a7611}.sel-status .vs-btn{padding:2px 6px;font-size:11px}
-  .q-title,.z-title{display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:700;font-size:13px;margin:0 0 4px;flex:none}
-  .quality-box,.zone-box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px;display:flex;flex-direction:column;min-height:0}
-  .quality-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(49px,1fr));gap:5px;flex:1;min-height:100px}
-  .quality-grid .q-btn{border:0;border-radius:6px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;line-height:1.05;transition:filter .08s,transform .08s}
-  .quality-grid .q-btn:hover{filter:brightness(1.2);transform:translateY(-1px)}.quality-grid .q-btn:active{transform:translateY(0)}
-  .quality-grid .q-btn:disabled{filter:grayscale(1) brightness(.6);opacity:.4;cursor:not-allowed;transform:none}
-  .q-btn b{font:700 18px Consolas,monospace}.q-btn span{font-size:10px}
-  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(40px,1fr));gap:4px;flex:1;min-height:88px}
-  .zone-grid .z-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--panel2);color:var(--text);cursor:pointer;line-height:1.05}
-  .zone-grid .z-btn b{font:700 16px Consolas,monospace}.zone-grid .z-btn span{font-size:9px;color:var(--muted)}.zone-grid .z-btn:hover{border-color:var(--accent);background:#263759}.zone-grid .z-btn.selected{box-shadow:inset 0 0 0 2px var(--accent)}
-  .zone-net{text-align:center;color:var(--muted);font-size:9px;line-height:1}
-  .select-panel .spacer{flex:1;min-height:4px}
-  .rally-panel{gap:7px}
-  .rallybox{border:1px solid var(--line);border-radius:7px;background:#0d1729;min-height:110px;max-height:34%;overflow:auto;padding:5px}
-  .rally-head{display:flex;justify-content:space-between;gap:5px;font-weight:700;font-size:12px;margin:0 0 3px}
-  .eventline{display:grid;grid-template-columns:24px 1fr 22px 54px;gap:3px;align-items:center;padding:2px 3px;border-radius:4px;font-size:11px}
-  .eventline .edit{border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;padding:1px 3px;font-size:12px}.eventline .edit:hover{color:var(--accent);background:var(--panel2)}
-  .eventline:hover{background:#1b2a46}.eventline.flash{animation:flash .65s ease-out}.eventline .ord{font:10px Consolas,monospace;color:var(--muted)}.eventline .desc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eventline .score-small{text-align:right;font:10px Consolas,monospace;color:var(--muted)}
-  @keyframes flash{0%{background:#66520d}100%{background:transparent}}
-  .point-line{margin:4px 3px 1px;padding:5px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(59,130,246,.13)}.point-line.them{background:rgba(239,68,68,.13)}
-  .journal-panel{flex:1;min-height:0;display:flex;flex-direction:column}.journal-panel .tabs{margin:0;flex:none}.journal{flex:1;min-height:0;overflow:auto}.journal-group{border-bottom:1px solid var(--line);padding:2px 0}.jg-head{position:sticky;top:0;z-index:1;background:#0d1729;padding:3px 5px;display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
-  .jrow{display:grid;grid-template-columns:28px 1fr 58px 25px;align-items:center;gap:4px;padding:3px 4px;border-radius:4px;font-size:11px;cursor:pointer}.jrow:hover{background:#1b2a46}.jrow .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jrow .score-small{text-align:right;font:10px Consolas,monospace;color:var(--muted)}.jrow .edit{border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;padding:1px 3px}.jrow .edit:hover{color:var(--accent);background:var(--panel2)}.jrow.point{font-weight:600}
-  .jgap{position:relative;z-index:2;height:9px;margin:-4px 2px;display:flex;align-items:center;gap:3px;cursor:copy;opacity:0;transition:opacity .08s}.jgap:hover,.jgap.on{opacity:1}.jgap i{flex:1;height:2px;border-radius:2px;background:var(--accent)}.jgap svg{flex:none;display:block;width:16px;height:16px}.jgap.on i{height:3px}
-  .quick-wrap{overflow:auto;flex:1;min-height:0}.quick-wrap .vs-table{font-size:10px}.quick-wrap .vs-table td,.quick-wrap .vs-table th{padding:4px 5px}
-  .oppbar{flex:none;margin:0 12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:7px}.oppbar h3{margin:0 4px 0 0;white-space:nowrap;font-size:13px;color:#fca5a5}.oppbuttons{display:grid;grid-template-columns:repeat(5,minmax(100px,1fr));gap:5px;flex:1}.oppbuttons .vs-btn{padding:6px 5px;font-size:11px;line-height:1.05;white-space:normal;min-height:34px}
+  /* Saisie : vidéo et journal à gauche ; à droite, score, propositions en un clic, autre joueur, adversaire. */
+  :root{--row:68px;--g:10px}
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;min-height:620px}
+  button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .vs-header{padding:6px 14px}
+  .menu{position:relative}.menu>summary{list-style:none}.menu>summary::-webkit-details-marker{display:none}
+  .menu>div{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:1px;width:240px;padding:6px;background:var(--panel);border:1px solid #3a4d74;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.6)}
+  .menu>div .vs-btn{justify-content:flex-start;border-color:transparent;background:none;min-height:36px}.menu>div .vs-btn:hover{background:var(--panel2)}
+  .menu hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+  .work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 600px;gap:12px;padding:12px}
+  .left,.right{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--g)}
+  .vidbox,.novid{flex:none;min-width:0}.vidbox{--vidmax:calc(100vh - 262px)}
+  .novid{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px}
+  /* Journal : une ligne par échange, l'échange en cours en tête. */
+  .jlog{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3a4d74 transparent;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .ral{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;border-top:1px solid var(--line);min-height:42px}
+  .ral>b{text-align:center;font-size:14px;font-variant-numeric:tabular-nums}.ral.us>b{color:#93c5fd}.ral.them>b{color:#fca5a5}
+  .ral.cur{background:#16233f;border-top:0;position:sticky;top:0;z-index:2}.ral.cur>b{font-size:12px;color:var(--accent)}
+  .jset{padding:5px 12px;font-size:12px;font-weight:600;color:var(--muted);background:#0d1729;border-top:1px solid var(--line)}
+  .acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;padding:5px 8px 5px 0;min-height:42px}
+  .act{display:inline-flex;align-items:center;border:1px solid transparent;border-radius:8px;max-width:100%}
+  .act:hover{background:var(--panel2)}.cur .act{background:var(--panel2);border-color:var(--line)}.act.flash{animation:flash .9s ease-out}
+  @keyframes flash{0%{background:#66520d}}
+  .act button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 8px;border:0;background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+  .act button:hover{color:#fff}.act small{color:var(--muted);font-size:12px}.act .play{padding:0 8px 0 2px;color:var(--muted);font-size:12px}.act .play:hover{color:var(--accent)}
+  .act .g{font-size:13px}.act .z{background:#33466c}.act .adv{color:#fca5a5;font-weight:700}.act .warn{color:#f87171;font-weight:600}
+  .ins{position:relative;align-self:stretch;width:12px;min-height:30px;padding:0;border:0;background:none;cursor:copy;opacity:0}.ins:hover,.ins:focus-visible{opacity:1}
+  .ins::before{content:"+";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);color:#1b1400;font:700 15px/17px sans-serif;text-align:center;z-index:1}
+  @media(hover:none){.ins{display:none}}
+  .jempty{color:var(--muted);font-size:13px;padding:0 4px}
+  /* Score */
+  .sboard{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .team{display:flex;align-items:center;gap:10px;font-weight:700;min-width:0}.team.them{justify-content:flex-end;text-align:right}
+  .team .pts{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.team.us .pts{color:#93c5fd}.team.them .pts{color:#fca5a5}
+  .team .nm{min-width:0}.team .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+  .team .srv i{font-style:normal}.team .srv{display:none;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}.team .srv.on{display:block}
+  .fix{display:flex;flex-direction:column;gap:3px;flex:none}.fix button{height:22px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);font:inherit;font-weight:400;font-size:12px;cursor:pointer}.fix button:hover{color:var(--text);border-color:#4b6190}.fix button:disabled{opacity:.35;cursor:default}
+  .mid{text-align:center;color:var(--muted);font-size:12px;padding:0 10px}.mid>b{display:block;color:var(--text);font-size:14px}
+  .setchips span{font-variant-numeric:tabular-nums;background:var(--panel2);border-radius:4px;padding:1px 5px;margin:0 1px}
+  /* Et maintenant ? hauteur constante : les boutons ne bougent pas d'une action à l'autre. */
+  .now{flex:none;background:#101d38;border:1px solid #3d527e;border-radius:12px;padding:10px}
+  .now-h{display:flex;align-items:center;gap:8px;height:36px;margin-bottom:8px;font-weight:600;font-size:13px}.now-h .sp{flex:1}.now-h .vs-btn{min-height:36px}
+  .now-h .undo{background:#2a3b61;border-color:#4b6190;font-weight:600;padding:0 18px}
+  .rows{height:calc(var(--row)*3 + 12px);display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:6px}.rows.two{grid-template-rows:repeat(2,minmax(0,1fr))}.rows.pass,.rows.msg{grid-template-rows:minmax(0,1fr)}
+  .rows.msg{place-items:center;color:var(--muted);text-align:center}
+  .pr{display:grid;grid-template-columns:128px minmax(0,1fr);gap:8px;min-height:0}
+  .who{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-left:9px;border-left:3px solid var(--line)}.pr:first-child .who{border-color:var(--accent)}
+  .who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who span{color:var(--muted);font-size:13px}
+  .passers{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+  .passers button{min-height:32px;padding:0 8px;text-align:left;border:1px solid var(--line);border-radius:7px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.passers button:hover{color:var(--text);border-color:#4b6190}
+  .gr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:0}
+  .gr button{min-width:0;min-height:0;border:0;border-radius:8px;color:#fff;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:12px;line-height:1.12;text-align:center;overflow:hidden;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+  .gr button b{font-size:20px;line-height:1}.gr button small{display:none;font-size:11px;opacity:.92}.gr button:hover{filter:brightness(1.18)}
+  .pr:not(:first-child) .gr button{filter:saturate(.75) brightness(.8)}.pr:not(:first-child) .gr button:hover{filter:none}
+  .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr) 38px;gap:6px;border-top:3px solid #dbe6f7;padding-top:6px;min-height:0}
+  .zones button{min-height:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;cursor:pointer}.zones button:hover{border-color:var(--accent);background:#263759}
+  .zones button b{font-size:21px;line-height:1.1}.zones button span{font-size:13px;color:#c4d2ea}.zones .back{background:#121c33}
+  .zones .ft{grid-column:1/-1;background:#3a1722;border-color:#a34444;color:#fecaca;font-weight:600}.zones .ft:hover{background:#5b2330}
+  /* Un autre joueur */
+  .other,.opp{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .other{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .other h2,.opp h2{font-size:13px;margin:0 0 7px;font-weight:600}
+  .court,.ac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.court{border-top:3px solid #dbe6f7;padding-top:6px}.ac{padding-top:9px;align-content:start}
+  .court button,.ac button,.og button{min-width:0;height:44px;padding:0 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .court button:hover,.ac button:hover,.og button:hover{border-color:#4b6190;background:#20304f}.ac button:disabled,.court button:disabled,.og button:disabled{opacity:.35;cursor:default}
+  .court small{color:var(--muted);font-size:12px;margin-right:3px}.court .off{height:38px;background:none;border-style:dashed;color:#8194b3}
+  .court .sel,.ac .sel{border-color:var(--accent);background:#40340d;color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}.ac .f{color:#fca5a5}
+  .og{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.og button{height:48px;padding:3px 5px;line-height:1.15;white-space:normal}.og .pt-us{border-color:#3b6fb0}.og .pt-them{border-color:#a34444}
+  .og i{font-style:normal;font-size:12px;color:#93c5fd;grid-column:span 3}.og i+i{color:#fca5a5;grid-column:span 2}
   .modal-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modal-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-  @media(max-width:1250px){.work{grid-template-columns:minmax(500px,1.15fr) minmax(210px,.5fr) minmax(330px,.9fr);gap:6px;padding-left:8px;padding-right:8px}.matrix{grid-template-columns:minmax(108px,1.2fr) repeat(9,minmax(34px,.55fr))}.who{font-size:11px}.oppbar{margin-left:8px;margin-right:8px}}
-  @media(max-width:1050px){html,body{height:auto;min-height:100%;overflow:auto}body{display:block}.work{grid-template-columns:1fr 1fr}.players-panel{grid-column:1/-1;min-height:420px}.select-panel{min-height:430px}.rally-panel{min-height:430px}.oppbar{flex-wrap:wrap}.oppbuttons{grid-template-columns:repeat(3,1fr);flex-basis:100%}.board{margin:8px;flex-wrap:wrap}.board-mid{order:3;flex-basis:100%}}
-  /* Demi-écran : boutons adverses juste sous le score (pas besoin de descendre), journal limité en hauteur. */
-  @media(min-width:761px) and (max-width:1050px){body{display:flex;flex-direction:column}.board{order:1}.oppbar{order:2;margin:8px 8px 0;flex-wrap:nowrap}.oppbuttons{grid-template-columns:repeat(5,minmax(0,1fr));flex-basis:auto}.work{order:3}.journal-panel{max-height:75vh}}
-  @media(max-height:700px) and (min-width:1051px){.matrix{grid-auto-rows:minmax(22px,1fr)}.quality-grid{grid-template-rows:repeat(2,minmax(42px,1fr));min-height:86px}.zone-grid{grid-template-rows:repeat(2,minmax(34px,1fr));min-height:72px}.rallybox{min-height:80px}.work{padding-top:5px;padding-bottom:5px}.players-panel,.select-panel,.rally-panel{padding:6px;gap:4px}.board{min-height:51px;padding:4px 10px}.oppbar{padding:4px 7px;margin-bottom:5px}}
+  .quick-wrap{overflow:auto}
+  /* État de synchro dans l'en-tête : en bas de page, il couvrirait les boutons adverses ou le journal. */
+  #vs-sync-badge{position:absolute!important;bottom:auto!important;top:9px!important;right:104px!important;z-index:50!important}
 
-  /* ---------- Téléphone : saisie par étapes (joueur → action → qualité/zone), journal en tiroir ---------- */
-  .mflow,.m-only{display:none}
-  @media(max-width:760px){
-    html,body{height:auto;overflow:visible;min-height:100%}
-    body{display:flex;flex-direction:column;min-height:100vh;-webkit-text-size-adjust:100%;padding-bottom:56px}
+  @media(min-height:901px) and (min-width:1101px){:root{--row:104px}.gr button{font-size:13px}.gr button b{font-size:26px}.gr button small{display:block}.who b{font-size:17px}.court button,.ac button{height:52px}.court .off{height:44px}.og button{height:62px}}
+  @media(max-width:1500px) and (min-width:1101px){.work{grid-template-columns:minmax(0,1fr) 520px}.pr{grid-template-columns:110px minmax(0,1fr)}}
+  @media(max-height:760px) and (min-width:1101px){
+    :root{--row:50px;--g:7px}.vs-header{padding:3px 12px}.work{padding:7px 10px;gap:10px}.vidbox{--vidmax:calc(100vh - 190px)}
+    .sboard{padding:3px 10px}.team .pts{font-size:32px}.fix{flex-direction:row}.team .srv.on{font-size:11px}
+    .now{padding:6px 8px}.now-h{height:32px;margin-bottom:5px}.now-h .vs-btn{min-height:32px}.gr button b{font-size:17px}
+    .zones{grid-template-rows:minmax(0,1fr) minmax(0,1fr) 32px;gap:4px;padding-top:4px}.zones button{flex-direction:row;gap:7px}.zones button b{font-size:17px}
+    .passers{margin-top:4px;gap:3px}.passers button{min-height:28px}
+    .other,.opp{padding:6px 8px}.other h2{margin-bottom:4px;font-size:12px}.opp h2,.og i{display:none}.court{padding-top:4px}.ac{padding-top:7px}.court button,.ac button{height:36px}.court .off{height:32px}.og button{height:38px;font-size:12px}.court .off small{display:none}
+  }
+  /* Demi-écran : vidéo et journal côte à côte en haut, saisie dessous. */
+  @media(max-width:1100px){
+    html,body{height:auto}body{min-height:100vh}
+    .vs-brand small{display:none}
     .vs-header{position:static}
-    .m-only{display:inline-flex}
-    .work{display:contents}
-    .players-panel,.selStatusWrap,#selStatus,.select-panel>.muted.small,.select-panel .spacer,.zone-net{display:none!important}
-    .board{order:1;position:sticky;top:0;z-index:40;margin:0;border-radius:0;border-width:0 0 1px;padding:6px 10px;gap:4px 8px;flex-wrap:wrap;min-height:0;background:rgba(17,26,46,.97)}
-    .score{flex:1;justify-content:center;gap:6px}.score-team .pts{font-size:28px}.score-team .name{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-    .board-mid{order:2;flex-basis:100%;font-size:11.5px;line-height:1.3}.board-mid b{font-size:12.5px}
-    .board-actions{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
-    .board-actions::-webkit-scrollbar{display:none}
-    .board-actions .vs-btn{flex:none;min-height:38px;padding:0 11px;font-size:13px}
-    #btnUndo{order:-2}#btnJournal{order:-1}
-    .select-panel{order:2;padding:10px 10px 4px;gap:8px}
-    .oppbar{order:3;margin:4px 10px 8px;flex-wrap:wrap;padding:8px}
-    .oppbar h3{flex-basis:100%;font-size:12px}
-    .oppbuttons{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%;gap:6px}
-    .oppbuttons .vs-btn{min-height:46px;font-size:12px}
-    .rally-panel{order:4;padding:0 10px 12px}
-    .rallybox{max-height:none;min-height:0}
-    .eventline{grid-template-columns:22px 1fr 34px 46px;font-size:12.5px;padding:4px 3px}.eventline .edit{font-size:16px;padding:4px}
-    .mflow{display:flex;flex-direction:column;gap:8px}
-    .m-head{display:flex;align-items:center;gap:8px;min-height:40px}
-    .m-head .m-title{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.2}
-    .m-head .m-title small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
-    .m-head .vs-btn{flex:none;min-height:40px;padding:0 12px;font-size:13px}
-    .m-net{text-align:center;font-size:10px;letter-spacing:.12em;color:var(--muted);border-bottom:2px solid #536684;padding-bottom:3px}
-    .m-court{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .m-pl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:66px;padding:5px 3px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;line-height:1.1;min-width:0}
-    .m-pl b{font:700 20px Consolas,monospace}.m-pl .nm{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m-pl .ps{font:10px Consolas,monospace;color:#9fb3d1}
-    .m-pl.cue{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:#3a3110}
-    .m-pl.sm{min-height:48px;flex-direction:row;gap:6px}.m-pl.sm b{font-size:15px}
-    .m-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .m-lbl{font-size:11px;color:var(--muted);margin-top:2px}
-    .m-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .m-act{min-height:58px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:600 14px/1.15 inherit;cursor:pointer;padding:4px}
-    .m-act.cue{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:#3a3110}
-    .m-act.fault{color:#fca5a5}
-    .mflow button:disabled{opacity:.45}
-    .select-panel[data-mstep="player"] .m-acts,.select-panel[data-mstep="action"] .m-players{display:none}
-    .select-panel[data-mstep="grade"] .m-acts,.select-panel[data-mstep="grade"] .m-players{display:none}
-    .select-panel:not([data-mstep="grade"]) #qualityBox,.select-panel:not([data-mstep="pass"]) #zoneBox{display:none}
-    .select-panel[data-mstep="pass"] .m-acts,.select-panel[data-mstep="pass"] .m-players{display:none}
-    .select-panel[data-mstep="pass"] #qualityBox{display:flex;order:3}
-    .select-panel,.rally-panel,.players-panel{min-height:0!important}
-    .quality-box,.zone-box{border:0!important;padding:0;background:none}
-    .q-title,.z-title{display:none}
-    .quality-grid{grid-template-rows:none;grid-auto-rows:minmax(70px,auto);gap:8px;min-height:0}
-    .quality-grid .q-btn{border-radius:10px}.q-btn b{font-size:24px}.q-btn span{font-size:12.5px;line-height:1.15}
-    .quality-grid .q-btn:disabled{display:none}
-    .select-panel[data-mstep="pass"] .quality-grid{grid-template-columns:1fr;grid-auto-rows:48px}
-    .zone-grid{grid-template-rows:none;grid-auto-rows:minmax(64px,auto);gap:8px;min-height:0}
-    .zone-grid .z-btn{border-radius:10px}.zone-grid .z-btn b{font-size:22px}.zone-grid .z-btn span{font-size:11px}
-    /* Journal : tiroir plein écran */
-    .journal-panel{display:none!important}
-    body.jopen{overflow:hidden}
-    body.jopen .journal-panel{display:flex!important;position:fixed;inset:0;z-index:90;background:var(--bg,#0b1220);padding:8px 10px 10px;border-radius:0}
-    .journal-panel .tabs{align-items:center}.journal-panel .tab{min-height:42px}
-    .jclose{margin-left:auto;min-height:40px}
-    .jrow{grid-template-columns:24px 1fr 46px 34px;font-size:13px;padding:6px 4px}.jrow .edit{font-size:17px;padding:4px}
-    .jg-head{font-size:11px;padding:5px}
-    .modal-form{grid-template-columns:1fr}
-    .vs-modal select,.vs-modal input:not([type=radio]):not([type=checkbox]){font-size:16px;min-height:42px}
-    .vs-modal-actions .vs-btn{min-height:42px}
+    :root{--row:50px;--g:7px}.work{display:flex;flex-direction:column;gap:8px;padding:8px}
+    .left{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 8px}.jlog{height:200px}
+    body.has-video .left{position:sticky;top:0;z-index:30;background:var(--bg);padding-bottom:2px}
+    .sboard{padding:3px 12px}.team .pts{font-size:32px}.fix{flex-direction:row}.now,.other,.opp{padding:6px 9px}.now-h{margin-bottom:5px}.passers{margin-top:4px;gap:3px}
+    .court button,.ac button,.court .off{height:36px}.other h2{margin-bottom:4px}.opp h2,.og i{display:none}.og button{height:40px}
   }
-  /* Écran tactile : la ligne « + » d’insertion est toujours visible (pas de survol au doigt) */
-  @media(hover:none){.jgap{opacity:.55;height:20px;margin:0 2px}.jgap svg{width:20px;height:20px}.jgap i{height:1px;opacity:.6}}
-
-  /* ---------- Vidéo YouTube : tout est limité à body.has-video ---------- */
-  .vidbox{min-width:0}
-  body.has-video .ebtns{display:inline-flex;align-items:center;justify-content:flex-end}
-  body.has-video .eventline{grid-template-columns:24px 1fr 44px 54px}
-  body.has-video .jrow{grid-template-columns:28px 1fr 58px 46px}
-  /* Grand écran : la page défile, vidéo à gauche, journal en hauteur à sa droite. */
-  @media(min-width:1051px){
-    html:has(body.has-video){height:auto;overflow:auto}
-    body.has-video{display:grid;grid-template-columns:minmax(470px,1.3fr) minmax(210px,.55fr) minmax(330px,.9fr);grid-template-rows:auto auto auto auto minmax(300px,1fr);column-gap:8px;height:auto;min-height:100vh;overflow:visible}
-    body.has-video .vs-header{grid-area:1/1/2/-1}
-    body.has-video .board{grid-area:2/1/3/-1}
-    body.has-video .vidbox{grid-area:4/1/5/3;margin:8px 0 0 12px}
-    body.has-video .work{display:contents}
-    body.has-video .players-panel{grid-area:5/1/6/2;margin:8px 0 8px 12px}
-    body.has-video .select-panel{grid-area:5/2/6/3;margin:8px 0;padding:0}
-    body.has-video .rally-panel{grid-area:4/3/6/4;margin:8px 12px 8px 0;contain:size} /* le journal n’allonge pas la page */
-    body.has-video .oppbar{grid-area:3/1/4/-1;margin:8px 12px 0}
-    /* Tout doit tenir à l’écran sous la vidéo : on resserre et on retire les textes d’aide. */
-    body.has-video .matrix{grid-auto-rows:minmax(22px,1fr)}
-    body.has-video .quality-grid{grid-template-rows:repeat(2,minmax(38px,1fr));min-height:81px}
-    body.has-video .zone-grid{grid-template-rows:repeat(2,minmax(32px,1fr));min-height:68px}
-    body.has-video .quality-box,body.has-video .zone-box{flex:1 0 auto}
-    body.has-video .sel-status{height:34px;min-height:34px}
-    body.has-video .matrix-legend,body.has-video .zone-net,body.has-video .select-panel .spacer,body.has-video .select-panel>.muted.small{display:none}
+  @media(min-width:761px) and (max-width:1100px){
+    body.has-video .left{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+    body.has-video .vidbox{display:contents}body.has-video .vid-bar{grid-column:1/-1;grid-row:2}body.has-video .vid-frame{grid-column:1;grid-row:1}
+    body.has-video .jlog{grid-column:2;grid-row:1;height:0;min-height:100%}
   }
-  /* Demi-écran : vidéo sous le score, collée en haut au défilement (body ne doit pas être le conteneur de défilement). */
-  @media(min-width:761px) and (max-width:1050px){
-    body.has-video{overflow:visible}
-    body.has-video .vs-header{position:static}
-    body.has-video .vidbox{order:1;margin:8px 8px 0;position:sticky;top:0;z-index:30;background:var(--bg,#0b1220)}
-  }
-  /* Téléphone : vidéo sous l’en-tête, collée en haut ; le score défile avec la page. */
+  /* Téléphone : vidéo collée en haut, saisie dessous, journal en bas de page. */
   @media(max-width:760px){
-    body.has-video .vidbox{order:0;position:sticky;top:0;z-index:41;background:var(--bg,#0b1220)}
-    body.has-video .board{position:static}
-    body.has-video .eventline{grid-template-columns:22px 1fr 68px 46px}
-    body.has-video .jrow{grid-template-columns:24px 1fr 46px 68px}
+    body{-webkit-text-size-adjust:100%;padding-bottom:52px}
+    .left,.right{display:contents}.work{padding:0 8px 8px}
+    .vidbox{position:sticky;top:0;z-index:40;margin:0 -8px;padding:0 0 4px;background:var(--bg)}.vid-bar{padding:4px 8px 0}
+    .novid{order:6}.jlog{order:7;height:auto;overflow:visible;flex:none}.ral.cur{position:static}
+    .sboard{order:1;margin-top:2px}.now{order:2}.other{order:3}.opp{order:4}
+    .team .pts{font-size:30px}.team{gap:7px}.fix{flex-direction:column}.fix button{height:27px;min-width:34px}.team .nm b{max-width:64px;font-size:13px}.team .srv.on{font-size:11px}.team .srv i{display:none}.mid{padding:0 4px}.mid>b{font-size:13px}
+    #vs-sync-badge{top:18px!important;right:92px!important;padding:6px!important}#vs-sync-badge [data-txt]{display:none}
+    .rows{height:auto;display:flex;flex-direction:column;gap:8px;min-height:226px}.rows.msg{justify-content:center}.now.picked .rows{min-height:70px}.now.picked #nowT{display:none}
+    .pr{grid-template-columns:minmax(0,1fr);gap:3px}.who{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:6px}
+    .gr{height:50px;gap:4px}.gr button{font-size:11px;letter-spacing:-.01em}.gr button b{font-size:18px}
+    .passers{flex-direction:row;margin:0 0 0 auto}.passers button{min-height:34px}.pr.ps .who{align-items:center}
+    .zones{grid-template-rows:56px 56px 40px}
+    .other{grid-template-columns:minmax(0,1fr);gap:8px}.court button,.ac button,.court .off{height:44px}
+    .og button{height:52px;font-size:12px;padding:2px}
+    .act button{min-height:36px}.act .play{padding:0 10px 0 4px}
+    .modal-form{grid-template-columns:1fr}.vs-modal select,.vs-modal input:not([type=radio]):not([type=checkbox]){font-size:16px;min-height:42px}.vs-modal-actions .vs-btn{min-height:42px}
   }
 </style>
 </head>
 <body>
-<div class="board" id="board">
-  <div class="score">
-    <div class="score-team us"><span class="srv" id="srvUs"></span><span class="name">Nous</span><span class="sets" id="setsUs">0</span><span class="pts" id="ptsUs">0</span></div>
-    <span class="muted">–</span>
-    <div class="score-team them"><span class="pts" id="ptsThem">0</span><span class="sets" id="setsThem">0</span><span class="name" id="oppName"></span><span class="srv" id="srvThem"></span></div>
-  </div>
-  <div class="board-mid"><b id="setLbl">Set 1</b> · <span id="rotLbl"></span><div class="setchips" id="setChips"></div></div>
-  <div class="board-actions">
-    <button class="vs-btn sm" data-pt="us" title="Ajouter un point non détaillé à notre score">+1 Nous</button>
-    <button class="vs-btn sm" data-pt="them" title="Ajouter un point non détaillé au score adverse">+1 Adversaire</button>
-    <button class="vs-btn sm ghost" data-adj="us" title="Retirer un point à notre score (correction, sans changer la rotation)">−1 Nous</button>
-    <button class="vs-btn sm ghost" data-adj="them" title="Retirer un point au score adverse (correction, sans changer la rotation)">−1 Adversaire</button>
-    <button class="vs-btn sm ghost" id="btnSub">Remplacement</button>
-    <button class="vs-btn sm ghost" id="btnLineup" title="Corriger la composition de départ d'un set">Composition</button>
-    <button class="vs-btn sm ghost" id="btnEndSet">Terminer le set</button>
-    <button class="vs-btn sm ghost m-only" id="btnJournal">Journal</button>
-    <button class="vs-btn sm ghost" id="btnVideo" title="Afficher la vidéo YouTube du match">Vidéo</button>
-    <button class="vs-btn sm" id="btnUndo" title="Annuler la dernière saisie (Ctrl+Z)">Annuler</button>
-    <button class="vs-btn sm ghost" id="btnRedo" title="Rétablir la saisie annulée (Ctrl+Y)" disabled>Rétablir</button>
-  </div>
-</div>
-<section class="vidbox" id="vidBox" hidden></section>
-
 <main class="work">
-  <section class="panel players-panel">
-    <div class="p-head"><h3>Joueur × action</h3><span class="head-actions view-toggle" id="viewToggle"><button class="vs-btn sm" data-view="rotation">Rotation</button><button class="vs-btn sm" data-view="list">Liste</button></span></div>
-    <div class="matrix-wrap"><div class="matrix" id="matrix"></div></div>
-    <div class="matrix-legend">Cliquez une case joueur/action, puis une qualité — ou une zone pour une passe. Chaque action reste disponible sur chaque ligne.</div>
+  <section class="left">
+    <div class="vidbox" id="vidBox" hidden></div>
+    <div class="novid" id="noVid"><span>Regardez le match ici : la vidéo repart après chaque action.</span><button class="vs-btn sm" id="btnVideo">Ajouter la vidéo YouTube</button></div>
+    <div class="jlog" id="journal" aria-label="Journal du match"></div>
   </section>
-
-  <section class="select-panel" id="selPanel" data-mstep="player">
-    <div class="mflow" id="mflow"><div class="m-head" id="mHead"></div><div class="m-players" id="mPlayers"></div><div class="m-acts" id="mActs"></div></div>
-    <div class="sel-status" id="selStatus"><span class="msg">Sélectionnez un joueur et une action dans la grille.</span><button class="vs-btn sm ghost" id="clearSel" disabled>Effacer</button></div>
-    <div class="quality-box" id="qualityBox">
-      <div class="q-title"><span>Qualité</span><button class="vs-btn sm ghost" id="helpGrades" title="Signification des qualités">?</button></div>
-      <div class="quality-grid" id="qualities"></div>
+  <section class="right">
+    <div class="sboard" id="board">
+      <div class="team us"><span class="pts" id="ptsUs">0</span><span class="nm"><b>Nous</b><span class="srv" id="srvUs"><i>au </i>service</span></span>
+        <span class="fix"><button data-pt="us" title="Ajouter un point non détaillé à notre score" aria-label="Plus un point pour nous">+1</button><button data-adj="us" title="Retirer un point à notre score (correction, sans changer la rotation)" aria-label="Moins un point pour nous">−1</button></span></div>
+      <div class="mid"><b id="setLbl"></b><span id="rotLbl"></span><div class="setchips" id="setChips"></div></div>
+      <div class="team them"><span class="fix"><button data-pt="them" title="Ajouter un point non détaillé au score adverse" aria-label="Plus un point pour l’adversaire">+1</button><button data-adj="them" title="Retirer un point au score adverse (correction, sans changer la rotation)" aria-label="Moins un point pour l’adversaire">−1</button></span>
+        <span class="nm"><b id="oppName"></b><span class="srv" id="srvThem"><i>au </i>service</span></span><span class="pts" id="ptsThem">0</span></div>
     </div>
-    <div class="zone-net">FILET / ZONES AVANT</div>
-    <div class="zone-box" id="zoneBox">
-      <div class="z-title"><span>Zone cible de la passe</span></div>
-      <div class="zone-grid" id="zones"></div>
+    <div class="now">
+      <div class="now-h"><span id="nowT"></span><span class="sp"></span><button class="vs-btn sm ghost" id="clearSel" hidden>Suggestions</button><button class="vs-btn sm ghost" id="btnRedo" title="Rétablir la saisie annulée (Ctrl+Y)" disabled>Rétablir</button><button class="vs-btn sm undo" id="btnUndo" title="Annuler la dernière saisie (Ctrl+Z)">Annuler</button></div>
+      <div class="rows" id="rows"></div>
     </div>
-    <div class="spacer"></div>
-    <div class="muted small" style="font-size:10px;line-height:1.4">Passe : choisir une cible, sans noter sa qualité. Une faute diverse est enregistrée directement. Cliquez sur le crayon d’une action pour la corriger.</div>
-  </section>
-
-  <section class="rally-panel">
-    <div class="panel rallybox" id="rallyBox"></div>
-    <div class="panel journal-panel">
-      <div class="tabs"><button class="tab active" data-tab="log">Journal du match</button><button class="tab" data-tab="quick">Stats rapides</button><button class="vs-btn sm jclose m-only" id="jClose">Fermer</button></div>
-      <div class="journal" id="journal"></div>
-      <div class="quick-wrap" id="quick" hidden></div>
-    </div>
+    <div class="other"><div><h2>Un autre joueur</h2><div class="court" id="court"></div></div><div><h2 id="acT">Son action</h2><div class="ac" id="acts"></div></div></div>
+    <div class="opp"><h2>Adversaire</h2><div class="og" id="oppButtons"></div></div>
   </section>
 </main>
 
-<div class="oppbar" id="oppBar"><h3>Adversaire</h3><div class="oppbuttons" id="oppButtons"></div></div>
-
-<script src="assets/core.js?v=20261229b"></script>
-<script src="assets/video.js?v=20261229b"></script>
-<script src="assets/config.js?v=20261229b"></script>
-<script src="assets/auth.js?v=20261229b"></script>
-<script src="assets/sync.js?v=20261229b"></script>
+<script src="assets/core.js?v=20261229c"></script>
+<script src="assets/video.js?v=20261229c"></script>
+<script src="assets/config.js?v=20261229c"></script>
+<script src="assets/auth.js?v=20261229c"></script>
+<script src="assets/sync.js?v=20261229c"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -256,24 +172,26 @@
   if (!m) { location.href = 'index.html'; return; }
   VS.save('current', m.id); VS.header('entry', m);
   const roster = VS.useMatchRoster(m);
-  let R, st, view = VS.load('playerView', 'rotation'), tab = 'log', configOpen = false, flashId = null;
-  let selected = null; // {player,skill}
+  let R, st, configOpen = false, flashId = null;
+  let pick = null;     // choix manuel {player, skill} ; null = les suggestions sont affichées
   let redoStack = [];  // saisies annulées, rétablies avec Ctrl+Y
   let keepLogScroll = false; // garder la position du journal au prochain rendu (correction ✎)
   let RI = null;              // rejeu servant à la pré-sélection (le match entier, ou jusqu’à un point d’insertion)
   let added = [];             // ids ajoutés (en fin de match ou insérés), du plus ancien au plus récent : pour Annuler
-  let mPlayer = null;         // téléphone : joueur choisi, en attente de son action
   let vid = null;             // lecteur YouTube ouvert (assets/video.js)
 
   const ACTIONS = [
     ['S', 'Service', 'S'], ['R', 'Récep.', 'R'], ['E', 'Passe', 'P'],
     ['A', 'Attaque', 'A'], ['V', 'B. facile', 'BF'], ['B', 'Contre', 'C'], ['D', 'Défense', 'D'], ['X', 'Relance', 'L'], ['F', 'Faute', 'F'],
   ];
-  const QUALITY = [
-    ['#', 'Parfait / point', '#16a34a'], ['+', 'Positif', '#65a30d'], ['!', 'Moyen', '#ca8a04'],
-    ['-', 'Négatif', '#ea580c'], ['/', 'Contré / renvoyé', '#9333ea'], ['=', 'Faute', '#dc2626'],
-  ];
-  const PORDER = [3, 2, 1, 4, 5, 0];
+  const SKILL_LIST = ['S', 'R', 'E', 'A', 'V', 'B', 'D', 'X', 'F'];
+  // Couleurs des boutons : mêmes teintes que les pastilles, un peu plus sombres pour que le texte blanc reste lisible.
+  const BTN = { '#': '#15803d', '+': '#4d7c0f', '!': '#a16207', '-': '#c2410c', '/': '#9333ea', '=': '#dc2626' };
+  const btnColor = (s, g) => (s === 'S' && g === '/' ? '#0e7490' : BTN[g]);
+  // Libellés courts des boutons quand celui de l'info-bulle est trop long.
+  const SHORT = { 'A+': 'En difficulté', 'A-': 'Facile', 'B-': 'Dur à jouer', 'D+': 'Construite', 'D!': 'Dépannage', 'X/': 'Renvoyée' };
+  const nameOf = (n) => VS.esc(VS.player(n, roster).name);
+  const posOf = (n) => VS.player(n, roster).pos;
 
   function locked() { return st.over || configOpen; }
   function currentRallyEvents() {
@@ -283,185 +201,124 @@
     const done = !!last.winner || last.kind === 'setend';
     return done ? { set: st.set, rally: st.rally, events: [] } : { set: last.set, rally: last.rally, events: arr.filter((e) => e.set === last.set && e.rally === last.rally) };
   }
-  function orderPlayers() {
-    const on = st.lineup, lib = st.libero, inCourt = new Set(on);
-    const pos = new Map(); on.forEach((num, i) => pos.set(num, i + 1));
-    if (view === 'list') return roster.map((p) => ({ p, tag: '', on: inCourt.has(p.num) || p.num === lib, section: '' }));
-    const active = PORDER.map((i) => ({ p: VS.player(on[i], roster), tag: 'P' + (i + 1) + (i === 0 && st.weServe ? ' · S' : ''), on: true, section: i === 3 ? 'sep' : '' }));
-    const extra = [];
-    if (lib && !inCourt.has(lib)) extra.push({ p: VS.player(lib, roster), tag: 'L', on: true, section: 'sep' });
-    roster.filter((p) => !inCourt.has(p.num) && p.num !== lib).forEach((p, i) => extra.push({ p, tag: 'banc', on: false, section: i === 0 ? 'sep' : '' }));
-    return active.concat(extra);
+  /* Attaquant attendu après une passe : selon son poste et sa ligne (avant / arrière), pas selon sa case. */
+  function attackers(target) {
+    let want = { 4: ['R4', true], 3: ['C', true], 2: ['PT', true], 6: ['R4', false], 5: ['R4', false], 1: ['PT', false] }[target];
+    // Passeur en P1 et en réception : fausse pointe, le pointu attaque en 4 et le R4 en 2.
+    if (st.setterPos === 1 && !st.weServe) { if (target === 4) want = ['PT', true]; else if (target === 2) want = ['R4', true]; }
+    if (!want) return [];
+    const find = (pos, front) => st.lineup.filter((n, i) => posOf(n) === pos && [1, 2, 3].includes(i) === front);
+    const who = find(want[0], want[1]);
+    return !who.length && target === 2 ? find('C', true) : who; // pointu arrière : passe en 2 → central avant
   }
-  function cueMap() {
-    const cues = {}, cue = (n, s, k) => { if (n != null) cues[n + ':' + s] = k; };
-    if (st.over) return cues;
-    const acts = currentRallyEvents().events.filter((e) => VS.isAction(e));
-    const last = acts[acts.length - 1];
-    if (!last) {
-      if (st.weServe) cue(st.lineup[0], 'S', 'cue-serve');
-      else {
-        st.lineup.filter((n) => VS.player(n, roster).pos === 'R4').forEach((n) => cue(n, 'R', 'cue-recv'));
-        cue(st.libero, 'R', 'cue-recv');
-      }
-    } else if (VS.teamOf(last) === 'us' && ['R', 'D', 'X'].includes(last.skill) && last.grade !== '=' && last.grade !== '/') {
-      cue(st.lineup.find((n) => VS.player(n, roster).pos === 'P'), 'E', 'cue-set');
-    } else if (VS.teamOf(last) === 'us' && last.skill === 'E' && last.target) {
-      let want = { 4: ['R4', true], 3: ['C', true], 2: ['PT', true], 6: ['R4', false], 5: ['R4', false], 1: ['PT', false] }[last.target];
-      // Passeur en P1 et en réception : fausse pointe, le pointu attaque en 4 et le R4 en 2.
-      if (st.setterPos === 1 && !st.weServe) { if (last.target === 4) want = ['PT', true]; else if (last.target === 2) want = ['R4', true]; }
-      if (want) {
-        const front = (i) => [1, 2, 3].includes(i);
-        const find = (pos, isFront) => st.lineup.filter((n, i) => VS.player(n, roster).pos === pos && front(i) === isFront);
-        let who = find(want[0], want[1]);
-        if (!who.length && last.target === 2) who = find('C', true); // pointu arrière : passe en 2 → central avant
-        who.forEach((n) => cue(n, 'A', 'cue-att'));
-      }
-    }
-    return cues;
-  }
-  function autoSel() {
-    const keys = Object.keys(cueMap());
-    if (keys.length !== 1) return null;
-    const [p, s] = keys[0].split(':');
-    return { player: +p, skill: s };
-  }
-  function renderMatrix() {
-    const matrix = $('matrix'), people = orderPlayers(), cues = cueMap();
-    $('viewToggle').querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('sel', b.dataset.view === view));
-    let html = '<div class="mh">Joueur</div>' + ACTIONS.map(([s, label]) => `<div class="mh ${s === 'F' ? 'fault-h' : ''}" data-col="${s}" title="${VS.SKILLS[s].label}">${label}</div>`).join('');
-    people.forEach(({ p, tag, on, section }) => {
-      const position = tag || (view === 'list' ? '' : VS.esc(VS.POSITIONS[p.pos] || ''));
-      html += `<div class="who ${on ? '' : 'off'} ${section === 'sep' ? 'section-top' : ''} ${selected && selected.player === p.num ? 'row-sel' : ''}" data-who="${p.num}" title="${tag ? tag + ' · ' : ''}${VS.esc(VS.POSITIONS[p.pos] || '')}">${position ? `<span class="pos">${position}</span>` : ''}<span class="num">${p.num}</span><span class="pname">${VS.esc(p.name)}</span></div>`;
-      ACTIONS.forEach(([s, label, key]) => {
-        const isSelected = selected && selected.player === p.num && selected.skill === s;
-        html += `<button class="cell ${s === 'F' ? 'fault-cell' : ''} ${section === 'sep' ? 'section-top' : ''} ${isSelected ? 'selected' : ''} ${cues[p.num + ':' + s] || ''}" data-player="${p.num}" data-skill="${s}" data-col="${s}" title="#${p.num} ${VS.esc(p.name)} · ${label}" ${st.over ? 'disabled' : ''}><span class="act-letter">${key}</span></button>`;
-      });
-    });
-    matrix.innerHTML = html;
-  }
-  function renderStatic() {
-    $('qualities').innerHTML = QUALITY.map(([g, label, color]) => `<button class="q-btn" data-quality="${g}" style="background:${color}" title="${g} · ${label}"><b>${g}</b><span>${label}</span></button>`).join('');
-    $('zones').innerHTML = VS.TARGET_ORDER.map((z) => `<button class="z-btn" data-zone="${z}" title="Zone ${z} · ${VS.TARGETS[z]}"><b>${z}</b><span>${VS.esc(VS.TARGETS[z])}</span></button>`).join('');
-    $('oppButtons').innerHTML = VS.OPP_ACTIONS.map((o) => `<button class="vs-btn ${o.cls}" data-opp="${o.id}" title="${VS.esc(o.label)}">${VS.esc(o.label.replace(' adverse', ' adv.').replace(' (sans touche)', ''))}</button>`).join('');
-  }
-  /* Les libellés des qualités suivent l'action sélectionnée ; l'info-bulle dit ce que ça donne pour l'adversaire. */
-  function renderQualityLabels() {
-    const sk = selected && VS.hint(selected.skill, '#') ? selected.skill : null;
-    document.querySelectorAll('#qualities [data-quality]').forEach((b) => {
-      const g = b.dataset.quality, base = QUALITY.find((q) => q[0] === g)[1];
-      const label = (sk && VS.hint(sk, g)) || base;
-      b.querySelector('span').textContent = label;
-      // Service : retour direct en bleu, placé entre l'ace et le bon service (tout le reste se décale d'un cran).
-      b.style.background = sk === 'S' ? VS.gradeColor('S', g) : QUALITY.find((q) => q[0] === g)[2];
-      b.style.order = sk === 'S' ? VS.gradeOrder('S').indexOf(g) : '';
-      b.title = sk ? `${g} · ${VS.SKILLS[sk].label} ${label.toLowerCase()}\nPour l'adversaire : ${VS.oppHint(sk, g)}` : `${g} · ${base}`;
-      const isPass = !!selected && selected.skill === 'E';
-      if (isPass && g === '=') { b.querySelector('span').textContent = 'Faute de passe'; b.title = '= · Faute de passe (double, porté…) → point pour l’adversaire'; }
-      b.disabled = (isPass && g !== '=') // passe : une zone, ou « = » pour une faute de passe
-        || (!!selected && !VS.gradesFor(selected.skill).includes(g)); // balle facile : #, ! ou =
-    });
-  }
-  function renderSelection() {
-    renderQualityLabels();
-    const el = $('selStatus'), clear = $('clearSel');
-    clear.disabled = !selected;
-    el.classList.toggle('wait', !!selected);
-    $('qualityBox').style.borderColor = selected && selected.skill !== 'E' && selected.skill !== 'F' ? 'var(--accent)' : 'var(--line)';
-    $('zoneBox').style.borderColor = selected && selected.skill === 'E' ? 'var(--accent)' : 'var(--line)';
-    if (!selected) el.querySelector('.msg').textContent = 'Sélectionnez une case joueur × action.';
-    else if (selected.skill === 'E') el.querySelector('.msg').textContent = `${VS.pname(selected.player, roster)} · Passe : choisissez la zone cible, ou = pour une faute de passe.`;
-    else el.querySelector('.msg').textContent = `${VS.pname(selected.player, roster)} · ${VS.SKILLS[selected.skill].label} : choisissez une qualité.`;
-    document.querySelectorAll('#zones [data-zone]').forEach((b) => b.classList.toggle('selected', !!selected && selected.skill === 'E' && +b.dataset.zone === selected.zone));
-    renderMatrix(); renderFlow();
-  }
-  /* ---------- Téléphone : étapes joueur → action → qualité (ou zone pour une passe) ---------- */
-  function renderFlow() {
-    const step = selected ? (selected.skill === 'E' ? 'pass' : 'grade') : mPlayer != null ? 'action' : 'player';
-    $('selPanel').dataset.mstep = step;
-    const cues = cueMap(), dis = st.over ? 'disabled' : '';
-    const plBtn = (num, tag, small) => {
-      if (num == null) return '<span></span>';
-      const p = VS.player(num, roster), cue = Object.keys(cues).some((k) => k.startsWith(num + ':'));
-      return `<button class="m-pl ${small ? 'sm' : ''} ${cue ? 'cue' : ''}" data-mpl="${num}" ${dis}><span class="ps">${VS.esc(tag)}</span><b>${num}</b><span class="nm">${VS.esc(p.name)}</span></button>`;
+  /* Les touches les plus probables (3 au plus), dans l'ordre. Uniquement d'après le poste et le placement du moment. */
+  function suggestions() {
+    if (st.over) return [];
+    const acts = currentRallyEvents().events.filter((e) => VS.isAction(e)), last = acts[acts.length - 1];
+    const court = VS.courtView(st, roster).slots;
+    const row = (idx, pos) => idx.map((i) => court[i]).filter((n) => !pos || posOf(n) === pos);
+    const FRONT = [3, 2, 1], BACK = [4, 5, 0];
+    const lib = court.includes(st.libero) ? [st.libero] : [], backR4 = row(BACK, 'R4'), mid = row(FRONT, 'C');
+    const defenders = [...lib, ...backR4, ...row(BACK)];
+    const top = (...lists) => {
+      const seen = new Set(), out = [];
+      lists.forEach(([nums, skill]) => nums.forEach((n) => { const k = n + skill; if (n != null && !seen.has(k)) { seen.add(k); out.push({ player: n, skill }); } }));
+      return out.slice(0, 3);
     };
-    let head = '';
-    if (st.over) head = '<div class="m-title">Match terminé<small>Voir le tableau de bord</small></div>';
-    else if (step === 'player') head = `<div class="m-title">Qui touche le ballon ?<small>${Object.keys(cues).length ? 'En jaune : la suggestion' : 'Touchez un joueur'}</small></div>`;
-    else if (step === 'action') head = `<button class="vs-btn ghost" data-mback>‹</button><div class="m-title">#${mPlayer} ${VS.esc(VS.player(mPlayer, roster).name)}<small>Quelle action ?</small></div>`;
-    else head = `<button class="vs-btn ghost" data-mback>‹</button><div class="m-title">#${selected.player} ${VS.esc(VS.player(selected.player, roster).name)} · ${VS.esc(VS.SKILLS[selected.skill].label)}<small>${step === 'pass' ? 'Zone visée par la passe' : 'Qualité'}</small></div>`;
-    $('mHead').innerHTML = head;
-    if (step === 'player') {
-      const L = st.lineup, tag = (i) => 'P' + (i + 1) + ' · ' + (VS.player(L[i], roster).pos || '');
-      const onCourt = new Set(L), lib = st.libero;
-      const bench = roster.filter((p) => !onCourt.has(p.num));
-      $('mPlayers').innerHTML = `<div class="m-net">FILET</div>
-        <div class="m-court">${[3, 2, 1, 4, 5, 0].map((i) => plBtn(L[i], tag(i))).join('')}</div>
-        ${bench.length ? `<div class="m-lbl">Libéro et banc</div><div class="m-bench">${bench.sort((a, b) => (b.num === lib) - (a.num === lib)).map((p) => plBtn(p.num, p.num === lib ? 'L' : p.pos, true)).join('')}</div>` : ''}`;
+    if (!last) return st.weServe ? top([[st.lineup[0]], 'S']) : top([[...lib, ...backR4, ...row(FRONT, 'R4'), ...row(BACK)], 'R']);
+    if (VS.teamOf(last) === 'us') {
+      const k = last.skill, g = last.grade;
+      if (k === 'E' && last.target) {
+        let who = attackers(last.target); if (!who.length) who = st.lineup.filter((n) => posOf(n) === 'PT');
+        return top([who.slice(0, 1), 'A'], [who.slice(0, 1), 'V']);
+      }
+      if (['R', 'D', 'X'].includes(k) && g !== '=' && g !== '/') {
+        return top([[...st.lineup.filter((n) => posOf(n) === 'P'), ...lib, ...backR4, ...mid].filter((n) => n !== last.player), 'E']);
+      }
+      if (k === 'S' && g === '/') return top([mid, 'A'], [defenders.slice(0, 2), 'X']);   // la balle revient chez nous
+      if (k === 'A' && g === '+') return top([defenders.slice(0, 2), 'X'], [defenders.slice(0, 1), 'D']);
+      if (k === 'A' && g === '!') return top([lib, 'D'], [mid, 'D'], [defenders, 'D']);    // couverture sous le contre
+      if (k === 'B' && g !== '!') return top([defenders, 'D']);
     }
-    if (step === 'action') {
-      $('mActs').innerHTML = ACTIONS.map(([s]) => `<button class="m-act ${s === 'F' ? 'fault' : ''} ${cues[mPlayer + ':' + s] ? 'cue' : ''}" data-mact="${s}" ${dis}>${s === 'F' ? 'Faute diverse' : VS.esc(VS.SKILLS[s].label)}</button>`).join('');
-    }
+    return top([mid.slice(0, 1), 'B'], [defenders.slice(0, 2), 'D'], [defenders, 'D']);     // la balle est chez l'adversaire
   }
-  function tapPlayer(num) {
+
+  /* ---------- Propositions ---------- */
+  function gradeButton(p, s, g) {
+    const parts = VS.hint(s, g).split(', '), label = SHORT[s + g] || parts[0];
+    return `<button data-commit="${p}:${s}:${g}" style="background:${btnColor(s, g)}" title="${VS.esc(`${VS.hint(s, g)}\nPour l'adversaire : ${VS.oppHint(s, g)}`)}"><b>${g === '-' ? '−' : g}</b><span>${VS.esc(label)}</span>${s === 'R' && parts[1] ? `<small>${VS.esc(parts[1])}</small>` : ''}</button>`;
+  }
+  function gradeRow({ player, skill }) {
+    const gs = VS.gradeOrder(skill);
+    return `<div class="pr"><div class="who"><b>${nameOf(player)}</b><span>${VS.esc(VS.SKILLS[skill].label)}</span></div><div class="gr">${gs.map((g) => gradeButton(player, skill, g)).join('')}</div></div>`;
+  }
+  function passBlock(player, others) {
+    const zone = (z) => { const who = attackers(z)[0]; return `<button data-pass="${player}:${z}" class="${[5, 6, 1].includes(z) ? 'back' : ''}" title="Zone ${z} · ${VS.esc(VS.TARGETS[z])}"><b>${z}</b><span>${who == null ? VS.esc(VS.TARGETS[z]) : nameOf(who)}</span></button>`; };
+    return `<div class="pr ps"><div class="who"><b>${nameOf(player)}</b><span>Passe vers…</span>${others.length ? `<div class="passers">${others.map((n) => `<button data-passer="${n}" title="La passe est faite par ${nameOf(n)}">${nameOf(n)}</button>`).join('')}</div>` : ''}</div>
+      <div class="zones">${VS.TARGET_ORDER.map(zone).join('')}<button class="ft" data-commit="${player}:E:=" title="Double, porté… → point pour l’adversaire">= Faute de passe</button></div></div>`;
+  }
+  function renderNow() {
+    const box = $('rows'), sug = suggestions();
+    const list = !pick ? sug : pick.skill ? [pick] : []; // joueur choisi sans action : on attend l'action
+    $('nowT').textContent = st.over ? 'Match terminé' : pick ? 'Votre choix' : 'Et maintenant ?';
+    $('clearSel').hidden = !pick; box.parentNode.classList.toggle('picked', !!pick);
+    const isPass = !!list.length && list[0].skill === 'E';
+    box.className = 'rows' + (!list.length ? ' msg' : isPass ? ' pass' : list.length < 3 ? ' two' : '');
+    if (!list.length) box.innerHTML = `<div>${pick ? `Quelle action pour <b>${nameOf(pick.player)}</b> ?` : 'Le match est terminé : voir le tableau de bord.'}</div>`;
+    else if (isPass) box.innerHTML = passBlock(list[0].player, sug.filter((x) => x.skill === 'E' && x.player !== list[0].player).map((x) => x.player));
+    else box.innerHTML = list.map(gradeRow).join('');
+  }
+  /* ---------- Un autre joueur, puis son action ---------- */
+  function renderOther() {
+    const view = VS.courtView(st, roster), dis = st.over ? 'disabled' : '';
+    const btn = (n, tag, cls) => `<button data-player="${n}" class="${cls} ${pick && pick.player === n ? 'sel' : ''}" aria-pressed="${!!pick && pick.player === n}" title="#${n} ${nameOf(n)}" ${dis}><small>${tag}</small>${nameOf(n)}</button>`;
+    const bench = roster.filter((p) => p.num !== view.off && !view.slots.includes(p.num)).map((p) => p.num);
+    $('court').innerHTML = [3, 2, 1, 4, 5, 0].map((i) => btn(view.slots[i], 'P' + (i + 1), '')).join('')
+      + (view.off == null ? [] : [view.off]).concat(bench).map((n) => btn(n, n === st.libero ? 'L' : 'banc', 'off')).join('');
+    $('acT').textContent = pick ? 'Action de ' + VS.player(pick.player, roster).name : 'Son action';
+    $('acts').innerHTML = SKILL_LIST.map((s) => `<button data-skill="${s}" class="${s === 'F' ? 'f' : ''} ${pick && pick.skill === s ? 'sel' : ''}" title="${s === 'F' ? 'Faute diverse (filet, double…) : enregistrée directement' : ''}" ${pick && !st.over ? '' : 'disabled'}>${s === 'F' ? 'Faute' : VS.esc(VS.SKILLS[s].label)}</button>`).join('');
+  }
+  function renderPick() { renderNow(); renderOther(); }
+  /* Téléphone : ramène les qualités juste sous la vidéo quand la page a défilé plus bas. */
+  function showNow() {
+    if (!matchMedia('(max-width:760px)').matches) return;
+    const top = $('rows').parentNode.getBoundingClientRect().top - (vid ? $('vidBox').offsetHeight : 0) - 4;
+    if (top < 0) window.scrollBy(0, top);
+  }
+  function choosePlayer(n) {
     if (locked()) return;
-    const ks = Object.keys(cueMap()).filter((k) => k.startsWith(num + ':'));
-    // Joueur suggéré : on passe directement à la qualité de l’action attendue (« ‹ » pour une autre action).
-    if (ks.length === 1) { selected = { player: num, skill: ks[0].split(':')[1] }; mPlayer = null; }
-    else { selected = null; mPlayer = num; }
-    renderSelection();
+    if (pick && pick.player === n) pick = null;
+    else {
+      // L'action attendue à ce moment est déjà choisie : souvent, il ne reste que la qualité à cliquer.
+      const sug = suggestions(), own = sug.find((x) => x.player === n), ctx = sug.find((x) => x.skill !== 'B');
+      const skill = own ? own.skill : ctx ? ctx.skill : null;
+      pick = { player: n, skill: skill === 'S' && n !== st.lineup[0] ? null : skill };
+    }
+    renderPick(); showNow();
+  }
+  function chooseSkill(s) {
+    if (locked() || !pick) return;
+    if (s === 'F') { commit(pick.player, 'F', '='); return; } // enregistrée directement
+    pick = { player: pick.player, skill: s }; renderPick(); showNow();
   }
   function appendEvent(ev) {
     if (locked()) return;
     if (vid) { const t = vid.time(); if (t != null) { ev.vt = t; ev.vv = m.video.id; } } // instant, et vidéo concernée
-    mPlayer = null; redoStack = []; m.events.push(ev); added.push(ev.id);
-    flashId = ev.id; VS.saveMatch(m); refresh();
+    pick = null; redoStack = []; m.events.push(ev); added.push(ev.id);
+    flashId = ev.id; VS.saveMatch(m); refresh(); showNow();
     const last = R.events[R.events.length - 1];
     if (last && last.setEnd) VS.toast(`Set ${last.set} ${last.us > last.them ? 'gagné' : 'perdu'} ${last.us}–${last.them}`, 'ok');
     // Reprise de la vidéo ; si la composition du set suivant est demandée (configOpen), elle reste en pause.
     if (vid && !configOpen && !st.over && (ev.kind === 'action' || ev.kind === 'point')) vid.afterAction({ point: !!(last && last.winner) });
   }
-  function commitQuality(g) {
-    if (locked()) return;
-    if (!selected) { VS.toast('Choisissez d’abord une case joueur × action.', 'error'); return; }
-    if (selected.skill === 'E' && g !== '=') { VS.toast('Pour une passe, choisissez une zone (ou = pour une faute de passe).', 'error'); return; }
-    if (selected.skill === 'E') { appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player: selected.player, skill: 'E', grade: '=' }); selected = autoSel(); renderSelection(); return; }
-    if (selected.skill === 'F') { VS.toast('La faute diverse est déjà enregistrée en cliquant sa case.', 'error'); return; }
-    if (!VS.gradesFor(selected.skill).includes(g)) { VS.toast('Balle facile : # point, ! jeu continue ou = faute.', 'error'); return; }
-    appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player: selected.player, skill: selected.skill, grade: g });
-    selected = autoSel(); renderSelection();
-  }
-  function commitPass(z) {
-    if (locked()) return;
-    if (!selected || selected.skill !== 'E') { VS.toast('Choisissez d’abord une case Passe dans la grille.', 'error'); return; }
-    appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player: selected.player, skill: 'E', grade: null, target: z });
-    selected = autoSel(); renderSelection();
-  }
-  function chooseCell(num, skill) {
-    if (locked()) return;
-    if (skill === 'F') {
-      appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player: num, skill: 'F', grade: '=' });
-      selected = autoSel(); renderSelection(); return;
-    }
-    // Recliquer une case déjà sélectionnée la garde (on désélectionne avec Échap ou « Effacer »).
-    selected = { player: num, skill };
-    renderSelection();
-  }
+  function commit(player, skill, grade) { appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player, skill, grade }); }
+  function commitPass(player, zone) { appendEvent({ id: VS.uid(), kind: 'action', team: 'us', player, skill: 'E', grade: null, target: zone }); }
   function directOpp(id) {
-    if (locked()) return;
     const o = VS.OPP_ACTIONS.find((x) => x.id === id); if (!o) return;
-    selected = null;
     appendEvent({ id: VS.uid(), kind: 'action', team: 'them', player: null, skill: o.skill, grade: o.grade });
-    renderSelection();
   }
-  function addPoint(winner) {
-    if (locked()) return;
-    selected = null; appendEvent({ id: VS.uid(), kind: 'point', winner }); renderSelection();
-  }
-  function adjustScore(team) {
-    if (locked() || !(team === 'us' ? st.us : st.them)) return;
-    selected = null; appendEvent({ id: VS.uid(), kind: 'adjust', team }); renderSelection();
-  }
+  function addPoint(winner) { appendEvent({ id: VS.uid(), kind: 'point', winner }); }
+  function adjustScore(team) { if (team === 'us' ? st.us : st.them) appendEvent({ id: VS.uid(), kind: 'adjust', team }); }
   function undo() {
     if (configOpen || !m.events.length) return;
     // On retire la dernière action ajoutée, même si elle a été insérée au milieu du match.
@@ -474,7 +331,7 @@
     const ev = m.events.splice(i, 1)[0], next = m.events[i];
     redoStack.push({ ev, before: next ? next.id : null });
     if (next) keepLogScroll = true;
-    selected = null; VS.saveMatch(m); refresh(); VS.toast('Dernière saisie annulée (Ctrl+Y pour rétablir).');
+    pick = null; VS.saveMatch(m); refresh(); VS.toast('Dernière saisie annulée (Ctrl+Y pour rétablir).');
     if (vid && hasClip(ev)) vid.rewindTo(ev.vt); // pour ressaisir l’action
   }
   function redo() {
@@ -482,19 +339,18 @@
     const { ev, before } = redoStack.pop(), i = before ? m.events.findIndex((e) => e.id === before) : -1;
     if (i >= 0) { m.events.splice(i, 0, ev); keepLogScroll = true; } else m.events.push(ev);
     added.push(ev.id);
-    flashId = ev.id; selected = null; VS.saveMatch(m); refresh(); VS.toast('Saisie rétablie.');
+    flashId = ev.id; pick = null; VS.saveMatch(m); refresh(); VS.toast('Saisie rétablie.');
   }
 
   function renderBoard() {
-    $('oppName').textContent = m.opp; $('setsUs').textContent = st.setsUs; $('setsThem').textContent = st.setsThem;
-    $('ptsUs').textContent = st.over ? '–' : st.us; $('ptsThem').textContent = st.over ? '–' : st.them;
+    $('oppName').textContent = m.opp;
+    $('ptsUs').textContent = st.over ? st.setsUs : st.us; $('ptsThem').textContent = st.over ? st.setsThem : st.them;
     $('srvUs').classList.toggle('on', !st.over && st.weServe); $('srvThem').classList.toggle('on', !st.over && !st.weServe);
-    $('setLbl').textContent = st.over ? 'Match terminé' : 'Set ' + st.set;
-    $('rotLbl').textContent = st.over ? 'Voir le tableau de bord' : (st.setterPos ? 'Passeur en P' + st.setterPos : 'Rotation ' + (st.rot + 1)) + (st.weServe ? ` · service ${VS.pname(st.lineup[0], roster)}` : ' · en réception');
+    $('setLbl').textContent = st.over ? 'Match terminé' : `Set ${st.set} · ${st.setsUs}–${st.setsThem}`;
+    $('rotLbl').textContent = st.over ? 'sets gagnés' : st.setterPos ? 'Passeur en P' + st.setterPos : 'Rotation ' + (st.rot + 1);
     $('setChips').innerHTML = st.setScores.map((s) => `<span>${s.us}–${s.them}</span>`).join('');
-    $('board').classList.toggle('finished', st.over);
-    document.querySelectorAll('[data-pt],#btnSub,#btnEndSet,#btnUndo,#oppButtons button,#matrix button').forEach((b) => { if (b.id !== 'btnUndo') b.disabled = st.over; });
-    $('btnRedo').disabled = !redoStack.length;
+    document.querySelectorAll('[data-pt],#btnSub,#btnEndSet,#oppButtons button').forEach((b) => { b.disabled = st.over; });
+    $('btnUndo').disabled = !m.events.length; $('btnRedo').disabled = !redoStack.length;
     document.querySelectorAll('[data-adj]').forEach((b) => { b.disabled = st.over || !(b.dataset.adj === 'us' ? st.us : st.them); });
   }
   function groupEvents() {
@@ -508,46 +364,40 @@
   }
   /* Le repère ne vaut que pour la vidéo affichée (un match peut être filmé en plusieurs vidéos). */
   const hasClip = (e) => !!m.video && typeof e.vt === 'number' && e.vv === m.video.id;
-  /* Crayon d’une ligne, précédé de ▶ (revoir l’action) quand la vidéo est ouverte. */
-  function rowButtons(e) {
-    const edit = `<button class="edit" data-editbtn="${e.id}" title="Corriger cette action">✎</button>`;
-    if (!vid) return edit;
-    const play = hasClip(e) ? `<button class="edit vplay" data-vplay="${e.vt}" title="Revoir l’action">▶&#xFE0E;</button>` : '';
-    return `<span class="ebtns">${play}${edit}</span>`;
+  /* ---------- Journal : une ligne par échange ---------- */
+  function chipBody(e) {
+    if (!VS.isAction(e)) return `<b>${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : '±'}</b><small>${VS.esc(VS.describeText(e, roster))}</small>${e.ignored ? '<span class="warn" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ ignoré</span>' : ''}`;
+    if (VS.teamOf(e) === 'them') return `<span class="adv">ADV</span><small>${VS.esc(VS.describeText(e, roster).replace(/^Adversaire · /, '').replace(' (sans touche)', ''))}</small>`;
+    return `${nameOf(e.player)}<small>${VS.esc(e.skill === 'F' ? 'Faute diverse' : VS.SKILLS[e.skill].label)}</small>${e.skill === 'E' && e.target ? `<span class="g z">${e.target}</span>` : VS.gchip(e.grade, e.skill)}`;
   }
-  function renderRally() {
-    const box = $('rallyBox'), groups = groupEvents();
-    let g = groups[groups.length - 1];
-    if (!g) {
-      box.innerHTML = `<div class="rally-head"><span>Échange en cours</span><span class="muted">nouvel échange</span></div><div class="empty-note" style="padding:16px 6px">Les actions de l’échange apparaîtront ici.</div>`; return;
-    }
-    const finished = !!g.winner || g.list.some((e) => e.kind === 'setend');
-    const stateLabel = g.winner ? ` · point ${g.winner === 'us' ? 'NOUS' : VS.esc(m.opp)}` : g.list.some((e) => e.kind === 'setend') ? ' · fin de set' : '';
-    box.innerHTML = `<div class="rally-head"><span>${finished ? 'Dernier échange' : 'Échange en cours'} · set ${g.set}${stateLabel}</span><span class="muted">${g.list.filter(VS.isAction).length} action(s)</span></div>
-      ${g.list.map((e, i) => `<div class="eventline ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}"><span class="ord">${i + 1}</span><span class="desc" title="${VS.esc(VS.describeText(e, roster))}">${VS.describe(e, roster)}</span>${rowButtons(e)}<span class="score-small">${e.us}–${e.them}</span></div>`).join('')}
-      ${g.winner ? `<div class="point-line ${g.winner === 'them' ? 'them' : ''}">● Point ${g.winner === 'us' ? 'NOUS' : VS.esc(m.opp)} · ${g.us}–${g.them}</div>` : ''}`;
+  function chip(e) {
+    const play = vid && hasClip(e) ? `<button class="play" data-vplay="${e.vt}" title="Revoir l’action" aria-label="Revoir l’action">▶&#xFE0E;</button>` : '';
+    return `<button class="ins" data-insert="${e.id}" title="Ajouter une action ici" aria-label="Ajouter une action avant celle-ci"></button><span class="act ${flashId === e.id ? 'flash' : ''}"><button data-edit="${e.id}" title="${VS.esc(VS.describeText(e, roster))}\nCliquer pour corriger">${chipBody(e)}</button>${play}</span>`;
   }
   function renderLog() {
-    const groups = groupEvents().slice().reverse();
-    const list = groups.map((g) => `<div class="journal-group"><div class="jg-head"><span>Set ${g.set} · Échange ${g.rally}${g.winner ? ` · point ${g.winner === 'us' ? 'Nous' : VS.esc(m.opp)}` : ' · en cours'}</span><span>${g.us}–${g.them}</span></div>
-      ${g.list.map((e, i) => `<div class="jgap" data-insert="${e.id}" title="Ajouter une action ici"><i></i><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--accent)"/><path d="M8 3.5v9M3.5 8h9" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg><i></i></div><div class="jrow ${e.winner ? 'point' : ''} ${flashId === e.id ? 'flash' : ''}" data-edit="${e.id}" title="Cliquez sur le crayon pour corriger"><span class="ord">${e.kind === 'point' ? '●' : e.kind === 'sub' ? '↔' : e.kind === 'setend' ? '■' : e.kind === 'adjust' ? '−1' : i + 1}</span><span class="desc">${VS.describe(e, roster)}${e.ignored ? ' <b style="color:#f87171" title="Le joueur sortant n’est pas sur le terrain (ou l’entrant y est déjà) : ce remplacement est ignoré. Corrigez-le ou supprimez-le.">⚠ incohérent, ignoré</b>' : ''}</span><span class="score-small">${e.us}–${e.them}</span>${rowButtons(e)}</div>`).join('')}</div>`).join('');
-    const y = $('journal').scrollTop;
-    $('journal').innerHTML = list || '<div class="empty-note">Aucune saisie pour ce match.</div>';
-    $('journal').scrollTop = keepLogScroll ? y : 0; // après une correction, on reste au même endroit du journal
+    const groups = groupEvents().reverse(), box = $('journal'), y = box.scrollTop;
+    const open = groups[0] && !groups[0].winner && !groups[0].list.some((e) => e.kind === 'setend') && !st.over ? groups.shift() : null;
+    let set = open ? open.set : st.set;
+    const row = (g) => {
+      const head = g.set !== set ? `<div class="jset">Set ${g.set}</div>` : ''; set = g.set;
+      return `${head}<div class="ral ${g.winner || ''}"><b title="${g.winner ? 'Point ' + (g.winner === 'us' ? 'pour nous' : VS.esc(m.opp)) : ''}">${g.us}–${g.them}</b><div class="acts">${g.list.map(chip).join('')}</div></div>`;
+    };
+    box.innerHTML = (st.over ? '' : `<div class="ral cur"><b>En cours</b><div class="acts">${open ? open.list.map(chip).join('') : '<span class="jempty">Nouvel échange</span>'}</div></div>`) + groups.map(row).join('');
+    box.scrollTop = keepLogScroll ? y : 0; // après une correction, on reste au même endroit du journal
     keepLogScroll = false;
   }
-  function renderQuick() {
-    if (tab !== 'quick') return;
+  function showQuick() {
     const S = VS.computeStats(R.events, 'us'), O = VS.computeStats(VS.deriveOpp(R.events), 'them');
     const rows = S.players.filter((p) => p.total), T = S.team.d, OT = O.team.d;
-    $('quick').innerHTML = `<table class="vs-table"><thead><tr><th>Joueur</th><th>Service</th><th>Réception</th><th>Passe</th><th>Attaque</th><th>Contre</th><th>Relance</th><th>Pts</th></tr></thead><tbody>
+    const md = VS.modal('Stats rapides', `<div class="quick-wrap"><table class="vs-table"><thead><tr><th>Joueur</th><th>Service</th><th>Réception</th><th>Passe</th><th>Attaque</th><th>Contre</th><th>Relance</th><th>Pts</th></tr></thead><tbody>
       ${rows.map((p) => `<tr><td>#${p.num} ${VS.esc(p.name)}</td><td>${p.d.srvTot ? `${p.d.srvTot} · ${p.d.ace} ace · ${p.d.srvErr} f.` : '–'}</td><td>${p.d.recTot ? `${p.d.recTot} · ${VS.pct(p.d.recPosPct)}` : '–'}</td><td>${p.d.setTot || '–'}</td><td>${p.d.attTot ? `${p.d.attTot} · ${p.d.kill} pts · ${VS.pct(p.d.attEff)}` : '–'}</td><td>${p.d.blkPts || '–'}</td><td>${p.d.relanceTot ? `${p.d.relanceTot} · ${VS.pct(p.d.relancePosPct)}` : '–'}</td><td><b>${p.d.pts}</b></td></tr>`).join('')}
       <tr><td><b>Nous</b></td><td>${T.srvTot} · ${T.ace} ace · ${T.srvErr} f.</td><td>${T.recTot} · ${VS.pct(T.recPosPct)}</td><td>${T.setTot}</td><td>${T.attTot} · ${T.kill} pts · ${VS.pct(T.attEff)}</td><td>${T.blkPts}</td><td>${T.relanceTot} · ${VS.pct(T.relancePosPct)}</td><td><b>${T.pts}</b></td></tr>
-      <tr><td><b class="tag-them">${VS.esc(m.opp)}</b></td><td>${OT.srvTot} · ${OT.ace} ace · ${OT.srvErr} f.</td><td>${OT.recTot} · ${VS.pct(OT.recPosPct)}</td><td>–</td><td>${OT.attTot} · ${OT.kill} pts · ${VS.pct(OT.attEff)}</td><td>${OT.blkPts}</td><td>${OT.relanceTot} · ${VS.pct(OT.relancePosPct)}</td><td><b>${OT.pts}</b></td></tr></tbody></table>`;
+      <tr><td><b class="tag-them">${VS.esc(m.opp)}</b></td><td>${OT.srvTot} · ${OT.ace} ace · ${OT.srvErr} f.</td><td>${OT.recTot} · ${VS.pct(OT.recPosPct)}</td><td>–</td><td>${OT.attTot} · ${OT.kill} pts · ${VS.pct(OT.attEff)}</td><td>${OT.blkPts}</td><td>${OT.relanceTot} · ${VS.pct(OT.relancePosPct)}</td><td><b>${OT.pts}</b></td></tr></tbody></table></div>`, [{ label: 'Fermer' }]);
+    md.el.querySelector('.vs-modal').style.width = 'min(900px,100%)';
   }
   function refresh() {
-    R = VS.replay(m); RI = R; st = R.state; selected = autoSel();
-    renderBoard(); renderMatrix(); renderSelection(); renderRally(); renderLog(); renderQuick();
+    R = VS.replay(m); RI = R; st = R.state;
+    renderBoard(); renderPick(); renderLog();
     if (st.needsConfig && !st.over && !configOpen) askSetConfig();
   }
   /* Ce que la pré-sélection proposerait juste avant l’action « beforeId » (passeur après une défense, attaquant après une passe…). */
@@ -556,9 +406,8 @@
     const part = VS.replay(Object.assign({}, m, { events: m.events.slice(0, idx < 0 ? m.events.length : idx) }));
     const keepR = RI, keepSt = st;
     RI = part; st = part.state;
-    let keys = []; try { keys = Object.keys(cueMap()); } finally { RI = keepR; st = keepSt; }
-    const [p, s] = (keys[0] || '').split(':');
-    return { player: p ? +p : part.state.lineup[0], skill: s || 'A', state: part.state, prev: part.events.filter((e) => !e.ignored).pop() };
+    let sug = []; try { sug = suggestions(); } finally { RI = keepR; st = keepSt; }
+    return { player: sug[0] ? sug[0].player : part.state.lineup[0], skill: sug[0] ? sug[0].skill : 'A', state: part.state, prev: part.events.filter((e) => !e.ignored).pop() };
   }
 
   /* ---------- Correction d'une action ---------- */
@@ -595,6 +444,7 @@
     const intro = insertBefore ? `<p class="muted small">${where}</p>` : '<p class="muted small">La correction peut modifier le score et les rotations des échanges suivants.</p>';
     const modal = VS.modal(insertBefore ? 'Ajouter une action' : 'Corriger une saisie', `${intro}<div class="modal-form">${body}</div>`, [
       ...(insertBefore ? [] : [{ label: 'Supprimer', cls: 'danger', onClick: () => { keepLogScroll = true; m.events.splice(ix, 1); redoStack = []; VS.saveMatch(m); refresh(); VS.toast('Saisie supprimée.'); } }]),
+      ...(insertBefore ? [] : [{ label: 'Insérer avant', cls: 'ghost', onClick: () => { setTimeout(() => openEdit(null, id), 0); } }]),
       { label: 'Annuler', cls: 'ghost' },
       { label: insertBefore ? 'Ajouter' : 'Enregistrer', cls: 'primary', onClick: (w) => {
         let updated = Object.assign({}, ev);
@@ -658,17 +508,18 @@
   /* ---------- Vidéo YouTube ---------- */
   function openVideo() {
     if (!m.video || vid) return;
-    $('vidBox').hidden = false; document.body.classList.add('has-video');
+    $('vidBox').hidden = false; $('noVid').hidden = true; document.body.classList.add('has-video');
     const seen = m.events.filter(hasClip).pop(); // reprend à la dernière action datée
     vid = VS.createVideo($('vidBox'), { id: m.video.id, start: seen ? seen.vt : m.video.start || 0, onChange: askVideo, onClose: hideVideo });
-    keepLogScroll = true; renderLog(); renderRally();
+    keepLogScroll = true; renderLog();
   }
   function closeVideo() {
     if (!vid) return;
     vid.destroy(); vid = null;
-    $('vidBox').hidden = true; document.body.classList.remove('has-video');
-    keepLogScroll = true; renderLog(); renderRally();
+    $('vidBox').hidden = true; videoLabel(); document.body.classList.remove('has-video');
+    keepLogScroll = true; renderLog();
   }
+  function videoLabel() { $('noVid').hidden = !!vid; $('btnVideo').textContent = m.video ? 'Afficher la vidéo' : 'Ajouter la vidéo YouTube'; }
   /* Masquer / afficher : préférence locale, pour ce match. */
   function hideVideo() { VS.save('videoHidden', m.id); closeVideo(); }
   function showVideo() { VS.save('videoHidden', null); openVideo(); }
@@ -687,28 +538,27 @@
   }
 
   /* ---------- Événements UI ---------- */
-  $('matrix').addEventListener('click', (e) => { const b = e.target.closest('[data-player][data-skill]'); if (b) chooseCell(+b.dataset.player, b.dataset.skill); });
-  $('matrix').addEventListener('mouseover', (e) => {
-    const c = e.target.closest('[data-col]'); if (!c) return;
-    const col = c.dataset.col, who = c.dataset.player;
-    document.querySelectorAll('#matrix [data-col]').forEach((x) => x.classList.toggle('col-hover', x.dataset.col === col));
-    if (who) $('matrix').querySelector(`[data-who="${who}"]`)?.classList.add('row-hover');
+  /* Menu « Match » : les commandes rares, avec celles de l'en-tête (elles y gardent leur gestion des clics). */
+  const headActs = document.querySelector('.vs-header .head-actions'), menu = document.createElement('details');
+  menu.className = 'menu';
+  menu.innerHTML = '<summary class="vs-btn sm">Match ▾</summary><div><button class="vs-btn sm" id="btnSub">Remplacement</button><button class="vs-btn sm" id="btnLineup" title="Corriger la composition de départ d’un set">Composition de départ</button><button class="vs-btn sm" id="btnEndSet">Terminer le set</button><hr><button class="vs-btn sm" id="btnQuick">Stats rapides</button><button class="vs-btn sm" id="helpGrades">Signification des qualités</button><hr></div>';
+  while (headActs.firstChild) menu.lastChild.appendChild(headActs.firstChild);
+  headActs.appendChild(menu);
+  document.addEventListener('click', (e) => { if (menu.open && !e.target.closest('.menu>summary')) menu.open = false; });
+  $('btnQuick').onclick = showQuick;
+
+  const short = (o) => VS.esc({ srvErr: 'Faute de service', attErr: 'Faute d’attaque', fault: 'Filet, 4 touches…', ace: 'Ace', attKill: 'Attaque gagnante' }[o.id] || o.label);
+  $('oppButtons').innerHTML = `<i>Point pour nous</i><i>Point pour ${VS.esc(m.opp)}</i>` + ['pt-us', 'pt-them'].map((c) => VS.OPP_ACTIONS.filter((o) => o.cls === c).map((o) => `<button class="${c}" data-opp="${o.id}" title="${VS.esc(o.label)}">${short(o)}</button>`).join('')).join('');
+  $('rows').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-commit]'); if (c) { const [p, s, g] = c.dataset.commit.split(':'); commit(+p, s, g); return; }
+    const z = e.target.closest('[data-pass]'); if (z) { const [p, t] = z.dataset.pass.split(':'); commitPass(+p, +t); return; }
+    const n = e.target.closest('[data-passer]'); if (n) { pick = { player: +n.dataset.passer, skill: 'E' }; renderPick(); }
   });
-  $('matrix').addEventListener('mouseout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) document.querySelectorAll('#matrix .col-hover,#matrix .row-hover').forEach((x) => x.classList.remove('col-hover','row-hover')); });
-  $('viewToggle').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; view = b.dataset.view; VS.save('playerView', view); renderMatrix(); });
-  $('qualities').addEventListener('click', (e) => { const b = e.target.closest('[data-quality]'); if (b) commitQuality(b.dataset.quality); });
-  $('zones').addEventListener('click', (e) => { const b = e.target.closest('[data-zone]'); if (b) commitPass(+b.dataset.zone); });
+  $('court').addEventListener('click', (e) => { const b = e.target.closest('[data-player]'); if (b) choosePlayer(+b.dataset.player); });
+  $('acts').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) chooseSkill(b.dataset.skill); });
   $('oppButtons').addEventListener('click', (e) => { const b = e.target.closest('[data-opp]'); if (b) directOpp(b.dataset.opp); });
   $('board').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (b) addPoint(b.dataset.pt); const a = e.target.closest('[data-adj]'); if (a) adjustScore(a.dataset.adj); });
-  $('clearSel').onclick = () => { selected = null; renderSelection(); };
-  $('mflow').addEventListener('click', (e) => {
-    const pl = e.target.closest('[data-mpl]'); if (pl) { tapPlayer(+pl.dataset.mpl); return; }
-    const a = e.target.closest('[data-mact]'); if (a && mPlayer != null) { const n = mPlayer; mPlayer = null; chooseCell(n, a.dataset.mact); if (!selected && a.dataset.mact !== 'F') { mPlayer = n; renderSelection(); } return; }
-    if (e.target.closest('[data-mback]')) { if (selected) { mPlayer = selected.player; selected = null; } else mPlayer = null; renderSelection(); return; }
-    if (e.target.closest('[data-mchange]')) { mPlayer = selected.player; selected = null; renderSelection(); }
-  });
-  $('btnJournal').onclick = () => { document.body.classList.add('jopen'); };
-  $('jClose').onclick = () => { document.body.classList.remove('jopen'); };
+  $('clearSel').onclick = () => { pick = null; renderPick(); };
   $('btnVideo').onclick = () => { if (vid) hideVideo(); else if (m.video) showVideo(); else askVideo(); };
   $('btnUndo').onclick = undo;
   $('btnRedo').onclick = redo;
@@ -719,7 +569,7 @@
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (mod && !e.altKey && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if (mod && !e.altKey && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
-    else if (k === 'escape' && selected) { selected = null; renderSelection(); }
+    else if (k === 'escape' && pick) { pick = null; renderPick(); }
   });
   $('btnEndSet').onclick = () => { if (!locked() && confirm(`Terminer le set ${st.set} à ${st.us}–${st.them} ?`)) appendEvent({ id: VS.uid(), kind: 'setend' }); };
   $('btnSub').onclick = () => {
@@ -753,24 +603,17 @@
     ]);
     modal.el.querySelector('#luSet').addEventListener('change', (e) => { modal.el.querySelector('#luForm').innerHTML = VS.lineupForm(m.sets[+e.target.value], roster); });
   };
-  $('clearSel').addEventListener('click', () => { selected = null; renderSelection(); });
-  $('journal').addEventListener('dblclick', (e) => { if (e.target.closest('[data-vplay]')) return; const row = e.target.closest('[data-edit]'); if (row) openEdit(row.dataset.edit); });
   $('journal').addEventListener('click', (e) => {
-    const v = e.target.closest('[data-vplay]'); if (v) { document.body.classList.remove('jopen'); if (vid) vid.replay(+v.dataset.vplay); return; } // téléphone : on ferme le tiroir
+    const v = e.target.closest('[data-vplay]'); if (v) { if (vid) vid.replay(+v.dataset.vplay); return; }
     const gap = e.target.closest('[data-insert]'); if (gap) { openEdit(null, gap.dataset.insert); return; }
-    const b = e.target.closest('[data-editbtn]'); if (b) openEdit(b.dataset.editbtn);
+    const b = e.target.closest('[data-edit]'); if (b) openEdit(b.dataset.edit);
   });
-  $('rallyBox').addEventListener('click', (e) => { const v = e.target.closest('[data-vplay]'); if (v) { if (vid) vid.replay(+v.dataset.vplay); return; } const b = e.target.closest('[data-editbtn]'); if (b) openEdit(b.dataset.editbtn); });
-  document.querySelectorAll('.journal-panel .tab').forEach((b) => b.addEventListener('click', () => {
-    tab = b.dataset.tab; document.querySelectorAll('.journal-panel .tab').forEach((x) => x.classList.toggle('active', x === b));
-    $('journal').hidden = tab !== 'log'; $('quick').hidden = tab !== 'quick'; renderQuick();
-  }));
   $('helpGrades').onclick = () => {
     const rows = VS.GRADE_ORDER.map((g) => `<tr><td>${VS.gchip(g)} ${VS.esc(VS.GRADES[g].label)}</td>${['S','R','A','V','B','D','X'].map((s) => `<td title="Pour l'adversaire : ${VS.esc(VS.oppHint(s,g))}">${VS.esc(VS.hint(s,g) || '—')}</td>`).join('')}</tr>`).join('');
     const md = VS.modal('Signification des qualités', `<div class="table-wrap"><table class="vs-table"><thead><tr><th>Valeur</th><th>Serv.</th><th>Récep.</th><th>Attaque</th><th>Balle facile</th><th>Contre</th><th>Défense</th><th>Relance</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small">Survolez une case pour voir ce que la qualité implique pour l'adversaire. Une passe ne reçoit pas de note : on enregistre uniquement sa cible. Une faute de passe est saisie avec le bouton Faute.</p>`, [{ label: 'Fermer' }]);
     md.el.querySelector('.vs-modal').style.width = 'min(1050px,100%)';
   };
-  renderStatic(); refresh();
+  videoLabel(); refresh();
   if (m.video && VS.load('videoHidden', null) !== m.id) openVideo();
 })();
 </script>
