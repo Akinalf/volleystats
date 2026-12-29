@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229c">
+<link rel="stylesheet" href="assets/app.css?v=20261229d">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -60,8 +60,6 @@
   .pr{display:grid;grid-template-columns:128px minmax(0,1fr);gap:8px;min-height:0}
   .who{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-left:9px;border-left:3px solid var(--line)}.pr:first-child .who{border-color:var(--accent)}
   .who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who span{color:var(--muted);font-size:13px}
-  .passers{display:flex;flex-direction:column;gap:5px;margin-top:8px}
-  .passers button{min-height:32px;padding:0 8px;text-align:left;border:1px solid var(--line);border-radius:7px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.passers button:hover{color:var(--text);border-color:#4b6190}
   .gr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:0}
   .gr button{min-width:0;min-height:0;border:0;border-radius:8px;color:#fff;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:12px;line-height:1.12;text-align:center;overflow:hidden;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.4)}
   .gr button b{font-size:20px;line-height:1}.gr button small{display:none;font-size:11px;opacity:.92}.gr button:hover{filter:brightness(1.18)}
@@ -74,6 +72,7 @@
   .other,.opp{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
   .other{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
   .other h2,.opp h2{font-size:13px;margin:0 0 7px;font-weight:600}
+  .other h2{display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px}.other h2 .vs-btn{height:24px;padding:0 8px;font-size:12px}
   .court,.ac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.court{border-top:3px solid #dbe6f7;padding-top:6px}.ac{padding-top:9px;align-content:start}
   .court button,.ac button,.og button{min-width:0;height:44px;padding:0 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .court button:hover,.ac button:hover,.og button:hover{border-color:#4b6190;background:#20304f}.ac button:disabled,.court button:disabled,.og button:disabled{opacity:.35;cursor:default}
@@ -93,7 +92,6 @@
     .sboard{padding:3px 10px}.team .pts{font-size:32px}.fix{flex-direction:row}.team .srv.on{font-size:11px}
     .now{padding:6px 8px}.now-h{height:32px;margin-bottom:5px}.now-h .vs-btn{min-height:32px}.gr button b{font-size:17px}
     .zones{grid-template-rows:minmax(0,1fr) minmax(0,1fr) 32px;gap:4px;padding-top:4px}.zones button{flex-direction:row;gap:7px}.zones button b{font-size:17px}
-    .passers{margin-top:4px;gap:3px}.passers button{min-height:28px}
     .other,.opp{padding:6px 8px}.other h2{margin-bottom:4px;font-size:12px}.opp h2,.og i{display:none}.court{padding-top:4px}.ac{padding-top:7px}.court button,.ac button{height:36px}.court .off{height:32px}.og button{height:38px;font-size:12px}.court .off small{display:none}
   }
   /* Demi-écran : vidéo et journal côte à côte en haut, saisie dessous. */
@@ -104,7 +102,7 @@
     :root{--row:50px;--g:7px}.work{display:flex;flex-direction:column;gap:8px;padding:8px}
     .left{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 8px}.jlog{height:200px}
     body.has-video .left{position:sticky;top:0;z-index:30;background:var(--bg);padding-bottom:2px}
-    .sboard{padding:3px 12px}.team .pts{font-size:32px}.fix{flex-direction:row}.now,.other,.opp{padding:6px 9px}.now-h{margin-bottom:5px}.passers{margin-top:4px;gap:3px}
+    .sboard{padding:3px 12px}.team .pts{font-size:32px}.fix{flex-direction:row}.now,.other,.opp{padding:6px 9px}.now-h{margin-bottom:5px}
     .court button,.ac button,.court .off{height:36px}.other h2{margin-bottom:4px}.opp h2,.og i{display:none}.og button{height:40px}
   }
   @media(min-width:761px) and (max-width:1100px){
@@ -124,9 +122,8 @@
     .rows{height:auto;display:flex;flex-direction:column;gap:8px;min-height:226px}.rows.msg{justify-content:center}.now.picked .rows{min-height:70px}.now.picked #nowT{display:none}
     .pr{grid-template-columns:minmax(0,1fr);gap:3px}.who{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:6px}
     .gr{height:50px;gap:4px}.gr button{font-size:11px;letter-spacing:-.01em}.gr button b{font-size:18px}
-    .passers{flex-direction:row;margin:0 0 0 auto}.passers button{min-height:34px}.pr.ps .who{align-items:center}
     .zones{grid-template-rows:56px 56px 40px}
-    .other{grid-template-columns:minmax(0,1fr);gap:8px}.court button,.ac button,.court .off{height:44px}
+    .other{grid-template-columns:minmax(0,1fr);gap:8px}.other h2:first-child:has(.vs-btn),.other h2 .vs-btn{height:34px}.court button,.ac button,.court .off{height:44px}
     .og button{height:52px;font-size:12px;padding:2px}
     .act button{min-height:36px}.act .play{padding:0 10px 0 4px}
     .modal-form{grid-template-columns:1fr}.vs-modal select,.vs-modal input:not([type=radio]):not([type=checkbox]){font-size:16px;min-height:42px}.vs-modal-actions .vs-btn{min-height:42px}
@@ -152,16 +149,16 @@
       <div class="now-h"><span id="nowT"></span><span class="sp"></span><button class="vs-btn sm ghost" id="clearSel" hidden>Suggestions</button><button class="vs-btn sm ghost" id="btnRedo" title="Rétablir la saisie annulée (Ctrl+Y)" disabled>Rétablir</button><button class="vs-btn sm undo" id="btnUndo" title="Annuler la dernière saisie (Ctrl+Z)">Annuler</button></div>
       <div class="rows" id="rows"></div>
     </div>
-    <div class="other"><div><h2>Un autre joueur</h2><div class="court" id="court"></div></div><div><h2 id="acT">Son action</h2><div class="ac" id="acts"></div></div></div>
+    <div class="other"><div><h2>Un autre joueur<button class="vs-btn sm" id="btnSub">Remplacement</button></h2><div class="court" id="court"></div></div><div><h2 id="acT">Son action</h2><div class="ac" id="acts"></div></div></div>
     <div class="opp"><h2>Adversaire</h2><div class="og" id="oppButtons"></div></div>
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229c"></script>
-<script src="assets/video.js?v=20261229c"></script>
-<script src="assets/config.js?v=20261229c"></script>
-<script src="assets/auth.js?v=20261229c"></script>
-<script src="assets/sync.js?v=20261229c"></script>
+<script src="assets/core.js?v=20261229d"></script>
+<script src="assets/video.js?v=20261229d"></script>
+<script src="assets/config.js?v=20261229d"></script>
+<script src="assets/auth.js?v=20261229d"></script>
+<script src="assets/sync.js?v=20261229d"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -252,9 +249,9 @@
     const gs = VS.gradeOrder(skill);
     return `<div class="pr"><div class="who"><b>${nameOf(player)}</b><span>${VS.esc(VS.SKILLS[skill].label)}</span></div><div class="gr">${gs.map((g) => gradeButton(player, skill, g)).join('')}</div></div>`;
   }
-  function passBlock(player, others) {
+  function passBlock(player) {
     const zone = (z) => { const who = attackers(z)[0]; return `<button data-pass="${player}:${z}" class="${[5, 6, 1].includes(z) ? 'back' : ''}" title="Zone ${z} · ${VS.esc(VS.TARGETS[z])}"><b>${z}</b><span>${who == null ? VS.esc(VS.TARGETS[z]) : nameOf(who)}</span></button>`; };
-    return `<div class="pr ps"><div class="who"><b>${nameOf(player)}</b><span>Passe vers…</span>${others.length ? `<div class="passers">${others.map((n) => `<button data-passer="${n}" title="La passe est faite par ${nameOf(n)}">${nameOf(n)}</button>`).join('')}</div>` : ''}</div>
+    return `<div class="pr"><div class="who"><b>${nameOf(player)}</b><span>Passe vers…</span></div>
       <div class="zones">${VS.TARGET_ORDER.map(zone).join('')}<button class="ft" data-commit="${player}:E:=" title="Double, porté… → point pour l’adversaire">= Faute de passe</button></div></div>`;
   }
   function renderNow() {
@@ -265,7 +262,7 @@
     const isPass = !!list.length && list[0].skill === 'E';
     box.className = 'rows' + (!list.length ? ' msg' : isPass ? ' pass' : list.length < 3 ? ' two' : '');
     if (!list.length) box.innerHTML = `<div>${pick ? `Quelle action pour <b>${nameOf(pick.player)}</b> ?` : 'Le match est terminé : voir le tableau de bord.'}</div>`;
-    else if (isPass) box.innerHTML = passBlock(list[0].player, sug.filter((x) => x.skill === 'E' && x.player !== list[0].player).map((x) => x.player));
+    else if (isPass) box.innerHTML = passBlock(list[0].player);
     else box.innerHTML = list.map(gradeRow).join('');
   }
   /* ---------- Un autre joueur, puis son action ---------- */
@@ -541,7 +538,7 @@
   /* Menu « Match » : les commandes rares, avec celles de l'en-tête (elles y gardent leur gestion des clics). */
   const headActs = document.querySelector('.vs-header .head-actions'), menu = document.createElement('details');
   menu.className = 'menu';
-  menu.innerHTML = '<summary class="vs-btn sm">Match ▾</summary><div><button class="vs-btn sm" id="btnSub">Remplacement</button><button class="vs-btn sm" id="btnLineup" title="Corriger la composition de départ d’un set">Composition de départ</button><button class="vs-btn sm" id="btnEndSet">Terminer le set</button><hr><button class="vs-btn sm" id="btnQuick">Stats rapides</button><button class="vs-btn sm" id="helpGrades">Signification des qualités</button><hr></div>';
+  menu.innerHTML = '<summary class="vs-btn sm">Match ▾</summary><div><button class="vs-btn sm" id="btnLineup" title="Corriger la composition de départ d’un set">Composition de départ</button><button class="vs-btn sm" id="btnEndSet">Terminer le set</button><hr><button class="vs-btn sm" id="btnQuick">Stats rapides</button><button class="vs-btn sm" id="helpGrades">Signification des qualités</button><hr></div>';
   while (headActs.firstChild) menu.lastChild.appendChild(headActs.firstChild);
   headActs.appendChild(menu);
   document.addEventListener('click', (e) => { if (menu.open && !e.target.closest('.menu>summary')) menu.open = false; });
@@ -552,7 +549,6 @@
   $('rows').addEventListener('click', (e) => {
     const c = e.target.closest('[data-commit]'); if (c) { const [p, s, g] = c.dataset.commit.split(':'); commit(+p, s, g); return; }
     const z = e.target.closest('[data-pass]'); if (z) { const [p, t] = z.dataset.pass.split(':'); commitPass(+p, +t); return; }
-    const n = e.target.closest('[data-passer]'); if (n) { pick = { player: +n.dataset.passer, skill: 'E' }; renderPick(); }
   });
   $('court').addEventListener('click', (e) => { const b = e.target.closest('[data-player]'); if (b) choosePlayer(+b.dataset.player); });
   $('acts').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) chooseSkill(b.dataset.skill); });

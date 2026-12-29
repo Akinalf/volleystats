@@ -126,7 +126,7 @@
     root.innerHTML = '<div class="vid-frame"><div class="vid-player"></div><div class="vid-msg" role="alert" hidden></div></div>'
       + '<div class="vid-bar">'
       + `<label><input type="checkbox" data-pref="auto"${prefs.auto ? ' checked' : ''}>Reprise auto</label>`
-      + selectHtml('back', 'Retour', BACKS, prefs.back, (v) => fr(v) + ' s', 'Petit retour en arrière à la reprise, pour ne pas rater la touche suivante')
+      + selectHtml('back', 'Reculer de', BACKS, prefs.back, (v) => fr(v) + ' s', 'Petit retour en arrière à la reprise, pour ne pas rater la touche suivante')
       + selectHtml('skip', 'Après un point', SKIPS, prefs.skip, (v) => (v ? '+' + v + ' s' : 'pas de saut'), 'Saute le temps mort après un point')
       + selectHtml('rate', 'Vitesse', RATES, prefs.rate, (v) => fr(v) + '×')
       + '<button type="button" class="vs-btn sm ghost vid-back" hidden></button>'
