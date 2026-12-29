@@ -233,7 +233,11 @@
         return t > 0 ? Math.round(t * 10) / 10 : null;
       },
       afterAction({ point } = {}) {
-        if (!ready || !prefs.auto || player.getPlayerState() !== 2) return; // 2 = pause ; en lecture, on ne touche à rien
+        if (!ready || !prefs.auto) return;
+        // 1 = lecture, 2 = pause, 3 = chargement. Le temps mort après un point se saute même si la vidéo tourne déjà
+        // (deux saisies rapprochées : la première l'a relancée) ; pour une simple action, on ne touche pas à la lecture.
+        const state = player.getPlayerState();
+        if (!(point ? [1, 2, 3] : [2]).includes(state)) return;
         const t = player.getCurrentTime();
         const target = point && prefs.skip > 0 ? t + prefs.skip : !point && prefs.back > 0 ? Math.max(0, t - prefs.back) : null;
         if (target != null) player.seekTo(target, true);
