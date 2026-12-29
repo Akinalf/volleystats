@@ -4,9 +4,9 @@
   'use strict';
   const VS = global.VS;
 
-  const BACKS = [0, 0.5, 1, 2, 3];
+  const BACKS = [0.1, 0.25, 0.5, 0.75, 1];
   const SKIPS = [0, 5, 8, 10, 12, 15, 20];
-  const RATES = [0.5, 0.75, 1, 1.25, 1.5];
+  const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const DEFAULTS = { auto: true, back: 1, skip: 5, rate: 1 };
   const REPLAY_LEAD = 4; // secondes avant l'action revue, pour voir arriver la touche
   const API_FAIL = 'Vidéo indisponible : vérifiez la connexion.';
