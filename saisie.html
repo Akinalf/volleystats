@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saisie — VolleyStats</title>
-<link rel="stylesheet" href="assets/app.css?v=20261229k">
+<link rel="stylesheet" href="assets/app.css?v=20261229l">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
@@ -160,11 +160,11 @@
   </section>
 </main>
 
-<script src="assets/core.js?v=20261229k"></script>
-<script src="assets/video.js?v=20261229k"></script>
-<script src="assets/config.js?v=20261229k"></script>
-<script src="assets/auth.js?v=20261229k"></script>
-<script src="assets/sync.js?v=20261229k"></script>
+<script src="assets/core.js?v=20261229l"></script>
+<script src="assets/video.js?v=20261229l"></script>
+<script src="assets/config.js?v=20261229l"></script>
+<script src="assets/auth.js?v=20261229l"></script>
+<script src="assets/sync.js?v=20261229l"></script>
 <script>
 (function () {
   // Saisie réservée à l’admin : contrôle synchrone avant toute lecture/écriture de données
@@ -477,7 +477,11 @@
           redoStack = []; keepLogScroll = true; VS.saveMatch(m); refresh(); VS.toast('Action ajoutée.');
           return;
         }
+        const lastWinner = () => { const e = R.events[R.events.length - 1]; return !!(e && e.winner); };
+        const wasPoint = lastWinner();
         m.events[ix] = updated; redoStack = []; keepLogScroll = true; VS.saveMatch(m); refresh(); VS.toast('Saisie corrigée.');
+        // La dernière action devient un point : même saut que si elle avait été saisie ainsi.
+        if (vid && !configOpen && !st.over && ix === m.events.length - 1 && !wasPoint && lastWinner()) vid.afterAction({ point: true });
       } },
     ]);
     if ((ev.skill === 'E' || ev.skill === 'F') && modal.el.querySelector('#edSkill')) modal.el.querySelector('#edQualityWrap').hidden = true;
