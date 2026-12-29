@@ -102,7 +102,24 @@
   /* Effectif                                                               */
   /* ====================================================================== */
   let activeRoster = null;
-  const baseRoster = () => clone(load('rosterTemplate', null) || DEFAULT_ROSTER);
+  /* L'équipe d'après les matchs enregistrés : numéro et poste du match le plus récent de chaque joueur.
+     Un ancien numéro repris depuis par un autre est remplacé par le premier numéro libre. */
+  function teamRoster() {
+    const out = [], names = new Set(), nums = new Set();
+    listMatches().filter((m) => m.comp !== 'Match d’exemple').forEach((m) => (m.roster || []).forEach((p) => {
+      const key = String(p.name || '').trim().toLowerCase();
+      if (!key || names.has(key)) return;
+      let num = p.num; if (nums.has(num)) { num = 1; while (nums.has(num)) num++; }
+      names.add(key); nums.add(num); out.push({ num, name: p.name, pos: p.pos || '' });
+    }));
+    return out.length >= 6 ? out : null;
+  }
+  /* Modèle enregistré sur cet appareil (sauf s'il est resté celui d'exemple), sinon notre équipe. */
+  function baseRoster() {
+    const saved = load('rosterTemplate', null);
+    const own = saved && rosterText(saved) !== rosterText(DEFAULT_ROSTER) ? saved : null;
+    return clone(own || teamRoster() || DEFAULT_ROSTER);
+  }
   function useMatchRoster(m) {
     if (!Array.isArray(m.roster) || !m.roster.length) m.roster = baseRoster();
     activeRoster = m.roster;
