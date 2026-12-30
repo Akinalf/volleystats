@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1324">
+<title>Tableau de bord — VolleyStats</title>
+<link rel="stylesheet" href="assets/app.css?v=demo1">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=1">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png?v=1">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1220">
+<style>
+  .wrap{padding:8px 16px 30px;display:flex;flex-direction:column;gap:14px}
+  .sect{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .match{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .match .res{font:700 30px Consolas,monospace}
+  .match .res .us{color:#93c5fd}.match .res .them{color:#fca5a5}
+  .setchips{display:flex;gap:6px;flex-wrap:wrap}
+  .setchips span{font:13px Consolas,monospace;background:var(--panel2);border-radius:6px;padding:3px 8px}
+  .setchips .w{border-left:3px solid #3b82f6}.setchips .l{border-left:3px solid #ef4444}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .kpi .v{font:700 26px/1.1 Consolas,monospace;color:var(--accent)}
+  .kpi .l{font-size:13px;font-weight:600;margin-top:2px}
+  .kpi .s{font-size:12px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  .vs-table td.sep,.vs-table th.sep{border-left:1px solid var(--line)}
+  select.src{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px;max-width:320px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-1px}
+  .dist td.z{text-align:center;min-width:74px}
+  .dist td.z small{display:block;font-size:11px;color:var(--muted)}
+  .court-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:transparent;border:2px solid #cbd5e1;border-top:4px solid #f8fafc;border-radius:4px;padding:5px;max-width:260px}
+  .court-mini div{border-radius:4px;padding:6px 2px;text-align:center;font:700 14px Consolas,monospace}
+  .court-mini small{display:block;font:11px "Segoe UI",sans-serif;color:#cbd5e1}
+  .dist-wrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+  @media (max-width:1100px){.dist-wrap{grid-template-columns:minmax(0,1fr)}}
+  .eff-wrap{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start}
+  .eff-wrap>.table-wrap{flex:1 1 560px;min-width:0}
+  .tw-outer{min-width:0;max-width:100%}.eff-wrap>.tw-outer,.rot-wrap>.tw-outer{flex:1 1 560px;min-width:0}.rot-wrap>.tw-outer{max-width:900px}
+    .rot-wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}.rot-wrap>.table-wrap{flex:1 1 560px;max-width:900px;min-width:0}
+  .rot-legend{flex:0 1 260px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;line-height:1.35}.rot-legend b{color:var(--text);font-weight:600}
+  .eff-m{display:none;flex:1 1 320px;min-width:0}
+  @media(max-width:760px){.eff-m{display:block}}
+  .vs-table tr.rot-best td{background:rgba(34,197,94,.08)}
+  .vs-table tr.rot-worst td{background:rgba(239,68,68,.08)}
+</style>
+</head>
+<body class="dash">
+<div class="page-head">
+  <div class="ph-title">
+    <h1>Tableau de bord du match</h1>
+    <p class="muted ph-desc">Statistiques du match, ratios par qualité, analyse des passes et rotations.</p>
+  </div>
+  <div class="head-actions dash-filters">
+    <label class="muted small fld fld-match"><span>Match</span> <select class="src" id="matchSel"></select></label>
+    <div class="muted small fld fld-set"><span>Sets</span> <div class="set-chips" id="fSet" role="group" aria-label="Sets affichés"></div></div>
+    <button class="vs-btn sm desk-only" id="btnCsv">Exporter CSV</button>
+    <button class="vs-btn sm desk-only" onclick="window.print()">Imprimer / PDF</button>
+  </div>
+</div>
+<nav class="dash-nav" id="dashNav" aria-label="Sections du tableau de bord">
+  <div class="nav-set-wrap"><button type="button" class="nav-set" id="fSetNav" aria-haspopup="true" aria-expanded="false">Tous</button><div class="set-pop" id="setPop" hidden><div class="set-chips" role="group" aria-label="Sets affichés"></div></div></div>
+  <div class="chips"><a class="chip" href="#s-resume">Résumé</a><a class="chip" href="#s-qualite">Qualité</a><a class="chip" href="#s-joueurs">Joueurs</a><a class="chip" href="#s-cmp">Comparatif</a><a class="chip" href="#s-passe">Passeur</a><a class="chip" href="#s-graph">Graphiques</a><a class="chip" href="#s-rot">Rotations</a></div>
+</nav>
+<div class="wrap" id="emptyWrap" hidden><div class="panel empty-note">Aucun match pour l’instant. <span class="admin-only"><a href="index.html">Créez un match</a> ou un match d’exemple.</span><span class="ro-only">Les matchs apparaîtront ici dès qu’ils auront été saisis.</span></div></div>
+<div class="wrap" id="wrap">
+  <section class="sect" id="s-resume">
+    <div class="panel match" id="match"></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <div class="panel" id="s-qualite">
+    <div class="panel-h"><h3>Répartition par qualité</h3><span class="muted small">Pour chaque qualité : nombre ÷ total des actions du joueur dans ce geste</span></div>
+    <div class="tabs" id="gTabs"></div>
+    <div class="g-legend" id="gLegend"></div>
+    <div class="table-wrap" id="grades"></div>
+    <div class="head-actions" style="margin-top:8px;justify-content:space-between;align-items:flex-start"><div class="muted small" id="gNote" style="flex:1;min-width:0"></div><button class="vs-btn sm desk-only" id="btnGradesCsv">Exporter ce tableau (CSV)</button></div>
+  </div>
+  <div class="panel" id="s-joueurs"><div class="panel-h"><h3>Synthèse par joueur</h3><span class="muted small">Eff. attaque = (points − fautes − contrées) / attaques, balles faciles exclues · Passe : nombre de passes vers la zone cible</span></div>
+    <div class="chips grp-chips mob-only" id="tGrp" role="tablist" aria-label="Groupe de colonnes"></div>
+    <div class="table-wrap" id="table"></div></div>
+  <div class="panel" id="s-cmp"><div class="panel-h"><h3>Comparatif Nous / <span id="oppTitle"></span></h3><span class="muted small">Stats adverses déduites de nos actions + actions adverses saisies</span></div><div class="table-wrap" id="cmp"></div></div>
+  <div class="panel" id="s-passe"><div class="panel-h"><h3>Distribution du passeur selon la qualité de réception</h3><label class="muted small fld fld-setter"><span>Passeur</span> <select class="src" id="setterSel"></select></label></div><div id="dist"></div></div>
+  <div class="grid2" id="s-graph">
+    <div class="panel"><h3>Efficacité en attaque</h3><div id="chAtt"></div></div>
+    <div class="panel"><h3>Qualité de réception</h3><div class="legend" id="recLegend"></div><div id="chRec"></div></div>
+    <div class="panel"><h3>Évolution du score</h3><div id="chScore"></div></div>
+    <div class="panel"><h3>D'où viennent les points</h3><div id="chPts"></div></div>
+    <div class="panel" id="s-rot" style="grid-column:1/-1"><h3>Rotations <span class="muted small">(position du passeur)</span></h3><div id="chRot"></div></div>
+  </div>
+</div>
+<script src="assets/core.js?v=demo1"></script>
+<script src="assets/config.js?v=demo1"></script>
+<script src="assets/auth.js?v=demo1"></script>
+<script src="assets/sync.js?v=demo1"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  /* Page en LECTURE SEULE : rien ici ne modifie les matchs enregistrés (pas de VS.saveMatch). */
+  const mobile = window.matchMedia('(max-width: 760px)');
+  const isAdmin = () => !!(VS.admin && typeof VS.admin.isAdmin === 'function' && VS.admin.isAdmin());
+  document.body.classList.toggle('ro', !isAdmin());
+
+  // État courant, rechargé depuis le localStorage par loadState() (au démarrage et à chaque mise à jour distante).
+  let selSets = new Set(), playedSets = []; // sets affichés (vide = tous)
+  let m = null, roster = [], st = null, allEv = [], events = [];
+  let gSkill = 'A', tGroup = 'bilan', lastS = null, lastOppEv = [], gRows = [];
+
+  /** Match à afficher : celui demandé, sinon celui de l’URL, sinon le plus récent (mobile) ou le dernier consulté (PC). */
+  function pickMatchId(prefer) {
+    if (prefer && VS.getMatch(prefer)) return prefer;
+    const q = new URLSearchParams(location.search).get('match');
+    if (q && VS.getMatch(q)) return q;
+    const list = VS.listMatches();
+    if (mobile.matches) return list.length ? list[0].id : null;
+    const c = VS.currentMatch();
+    return c ? c.id : null;
+  }
+  function loadState(prefer, keepFilters) {
+    const id = pickMatchId(prefer);
+    m = id ? VS.getMatch(id) : null;
+    document.querySelectorAll('body > .vs-header').forEach((h) => h.remove());
+    VS.header('dash', m);
+    $('wrap').hidden = !m; $('emptyWrap').hidden = !!m; $('dashNav').hidden = !m;
+    document.querySelector('.dash-filters').hidden = !m;
+    if (!m) return false;
+    roster = VS.useMatchRoster(m); // effectif par défaut appliqué en mémoire seulement
+    VS.save('current', m.id);      // préférence locale (dernier match consulté), pas une donnée de match
+    const R = VS.replay(m);
+    st = R.state;
+    allEv = R.events.filter((e) => !e.ignored);
+    $('matchSel').innerHTML = VS.listMatches().map((x) => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${VS.esc(VS.fmtDate(x.date))} · vs ${VS.esc(x.opp)}</option>`).join('');
+    $('oppTitle').textContent = m.opp;
+    playedSets = [...new Set(allEv.map((e) => e.set))].sort((a, b) => a - b);
+    selSets = keepFilters ? new Set([...selSets].filter((s) => playedSets.includes(s))) : new Set();
+    if (!keepFilters) $('setterSel').value = '';
+    return true;
+  }
+
+  // Les statistiques sont présentées sans lien vers une vidéo externe.
+  const clip = (list, label, content, tag) => tag === 'span' ? `<span>${content}</span>` : `<td class="">${content}</td>`;
+  const isUs = (e) => VS.isAction(e) && VS.teamOf(e) === 'us';
+  const pick = (f) => events.filter((e) => isUs(e) && f(e));
+
+  function render() {
+    if (!m) return;
+    renderSetChips();
+    events = selSets.size ? allEv.filter((e) => selSets.has(e.set)) : allEv;
+    const S = VS.computeStats(events, 'us');
+    const oppEv = VS.deriveOpp(events);
+    const O = VS.computeStats(oppEv, 'them');
+    lastS = S; lastOppEv = oppEv;
+    renderMatch(); renderKpis(S, O); renderGrades(); renderTable(S); renderCmp(S, O, oppEv); renderDist(); renderAtt(S); renderRec(S); renderScore(); renderPts(); renderRot();
+  }
+  function renderMatch() {
+    $('match').innerHTML = `<div><div class="muted small">${VS.esc(VS.fmtDate(m.date))}${m.comp ? ' · ' + VS.esc(m.comp) : ''} · ${m.events.filter(VS.isAction).length} action(s) saisie(s)</div>
+      <div class="res"><span class="us">Nous ${st.setsUs}</span> <span class="muted">–</span> <span class="them">${st.setsThem} ${VS.esc(m.opp)}</span></div></div>
+      <div class="setchips">${st.setScores.map((s) => `<span class="${s.us > s.them ? 'w' : 'l'}">Set ${s.set} : ${s.us}–${s.them}</span>`).join('')}${st.over ? '' : `<span>Set ${st.set} en cours : ${st.us}–${st.them}</span>`}</div>`;
+  }
+  const kpi = (v, l, s) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
+  function renderKpis(S, O) {
+    const T = S.team.d;
+    const pts = events.filter((e) => e.winner);
+    const so = pts.filter((e) => e.weServed === false), bp = pts.filter((e) => e.weServed === true);
+    const soW = so.filter((e) => e.winner === 'us').length, bpW = bp.filter((e) => e.winner === 'us').length;
+    const won = pts.filter((e) => e.winner === 'us').length;
+    const oppErr = events.filter((e) => e.winner === 'us' && VS.teamOf(e) === 'them').length;
+    $('kpis').innerHTML = [
+      kpi(VS.pct(T.attEff), 'Efficacité attaque', `${T.kill} pts / ${T.attTot} attaques · réussite ${VS.pct(T.killPct)}`),
+      kpi(VS.pct(T.recPosPct), 'Réception positive', `${T.recPos}/${T.recTot} · parfaite ${VS.pct(T.recPerfPct)} · ${T.recErr} aces subis`),
+      kpi(`${T.ace} / ${T.srvErr}`, 'Aces / fautes de service', `${T.srvTot} services · eff. ${VS.pct(T.srvEff)}`),
+      kpi(T.blkPts, 'Points de contre', `${T.blkTot} contres touchés`),
+      kpi(`${won} / ${pts.length - won}`, 'Points gagnés / perdus', `dont ${oppErr} fautes adverses · ${T.errs} fautes directes`),
+      kpi(VS.pct(so.length ? soW / so.length : null), 'Side-out', `${soW}/${so.length} en réception · break ${VS.pct(bp.length ? bpW / bp.length : null)} (${bpW}/${bp.length})`),
+    ].join('');
+  }
+
+  /* ---------- Synthèse par joueur ---------- */
+  // Sur mobile, un groupe de colonnes à la fois (choisi par les pastilles) ; « Tout » = tableau complet défilant.
+  const T_GROUPS = [['bilan', 'Bilan'], ['srv', 'Service'], ['rec', 'Réception'], ['att', 'Attaque'], ['def', 'Contre · Défense'], ['all', 'Tout']];
+  function renderTGroups() {
+    $('tGrp').innerHTML = T_GROUPS.map(([k, l]) => `<button type="button" class="chip ${k === tGroup ? 'active' : ''}" role="tab" aria-selected="${k === tGroup}" data-g="${k}">${l}</button>`).join('');
+    $('table').dataset.grp = tGroup;
+  }
+  $('tGrp').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    tGroup = b.dataset.g; renderTGroups();
+  });
+  function renderTable(S) {
+    if (!S.players.length) { $('table').innerHTML = '<div class="empty-note">Aucune action saisie pour ce filtre.</div>'; return; }
+    const rows = S.players.slice().sort((a, b) => b.d.pts - a.d.pts || a.num - b.num);
+    const td = (cls, v) => `<td class="c ${cls}">${v}</td>`;
+    const line = (p, num) => {
+      const d = p.d;
+      return `<tr><td class="pl">${num ? `<b>#${num}</b> ${VS.esc(p.name)} <span class="muted small pos">${p.pos || ''}</span>` : '<b>Total équipe</b>'}</td>
+        ${td('g-bilan', `<b>${d.pts}</b>`)}${td('g-bilan', d.errs)}
+        ${td('sep g-srv', d.srvTot || '–')}${td('g-srv', d.ace)}${td('g-srv', d.srvErr)}${td('g-srv', VS.pct(d.srvEff))}
+        ${td('sep g-rec', d.recTot || '–')}${td('g-rec', VS.pct(d.recPosPct))}${td('g-rec', VS.pct(d.recPerfPct))}${td('g-rec', d.recErr)}
+        ${td('sep g-bilan', d.setTot || '–')}
+        ${td('sep g-att', d.attTot || '–')}${td('g-att', d.kill)}${td('g-att', d.attErr)}${td('g-att', d.attBlk)}${td('g-att', VS.pct(d.killPct))}${td('g-att', `<b>${VS.pct(d.attEff)}</b>`)}
+        <td class="c sep g-bilan" title="${d.freeTot ? `Balles faciles : ${d.freePts} point(s) · ${d.freeErr} faute(s)` : ''}">${d.freeTot || '–'}</td>
+        ${td('sep g-def', d.blkPts)}
+        ${td('sep g-def', d.digTot || '–')}${td('g-def', VS.pct(d.digPosPct))}${td('sep g-def', d.relanceTot || '–')}${td('g-def', VS.pct(d.relancePosPct))}</tr>`;
+    };
+    const th = (cls, l, extra) => `<th class="c ${cls}"${extra || ''}>${l}</th>`;
+    $('table').innerHTML = `<table class="vs-table sticky1 players"><thead>
+      <tr class="grp-head"><th class="pl"></th><th colspan="2" style="text-align:center">Bilan</th><th class="sep" colspan="4" style="text-align:center">Service</th><th class="sep" colspan="4" style="text-align:center">Réception</th><th class="sep" style="text-align:center">Passe</th><th class="sep" colspan="6" style="text-align:center">Attaque</th><th class="sep" style="text-align:center" title="Renvois à 10 doigts ou en manchette, sans attaque : hors efficacité d’attaque">Balles<br>faciles</th><th class="sep" style="text-align:center">Contre</th><th class="sep" colspan="2" style="text-align:center">Défense</th><th class="sep" colspan="2" style="text-align:center">Relance</th></tr>
+      <tr><th class="pl">Joueur</th>${th('g-bilan', 'Pts')}${th('g-bilan', 'Fautes')}${th('sep g-srv', '<span class="mob-only">Serv. </span>Tot')}${th('g-srv', 'Aces')}${th('g-srv', 'Fautes')}${th('g-srv', 'Eff.')}${th('sep g-rec', '<span class="mob-only">Réc. </span>Tot')}${th('g-rec', 'Pos.')}${th('g-rec', 'Parf.')}${th('g-rec', 'Aces subis')}${th('sep g-bilan', '<span class="mob-only">Passes</span><span class="desk-only">Tot</span>')}${th('sep g-att', '<span class="mob-only">Att. </span>Tot')}${th('g-att', 'Pts')}${th('g-att', 'Fautes')}${th('g-att', '<span class="desk-only">Contrées</span><span class="mob-only">Contr.</span>')}${th('g-att', '<span class="desk-only">Réussite</span><span class="mob-only">Réuss.</span>')}${th('g-att', 'Eff.')}${th('sep g-bilan', '<span class="mob-only">B. faciles</span><span class="desk-only">Tot</span>', ' title="Renvois à 10 doigts ou en manchette, sans attaque : hors efficacité d’attaque"')}${th('sep g-def', '<span class="mob-only">Contre </span>Pts')}${th('sep g-def', '<span class="mob-only">Déf. </span>Tot')}${th('g-def', 'Pos.')}${th('sep g-def', '<span class="mob-only">Relance </span>Tot')}${th('g-def', 'Pos.')}</tr></thead>
+      <tbody>${rows.map((p) => line(p, p.num)).join('')}${line(S.team, null)}</tbody></table>`;
+    renderTGroups();
+  }
+  /** Comment chaque point a été marqué : attaque, ace, contre, faute adverse, non détaillé */
+  function pointType(e) {
+    if (e.kind === 'point') return 'nd';
+    const own = VS.teamOf(e) === e.winner;          // l'action vient de l'équipe qui marque
+    if (own) return e.skill === 'S' ? 'ace' : e.skill === 'B' ? 'bloc' : e.skill === 'A' ? 'att' : e.skill === 'V' ? 'free' : 'faute';
+    // l'action vient de l'équipe qui perd le point
+    if (e.grade === '=' && e.skill === 'R') return 'ace';
+    if (e.skill === 'A' && e.grade === '/') return 'bloc';
+    if ((e.skill === 'D' && e.grade === '=') || (e.skill === 'B' && e.grade === '/')) return 'att';
+    return 'faute';
+  }
+  function renderCmp(S, O, oppEv) {
+    const pc = (n, d) => (d ? n / d : null);
+    const fmtPct = (v, n, d) => (v == null ? '–' : `${VS.pct(v)} <span class="muted small">${n}/${d}</span>`);
+    /* Une ligne du comparatif, avec sa valeur et son détail éventuel. */
+    const row = (label, A, B, higherBetter) => {
+      const ca = higherBetter != null && A.v != null && B.v != null && A.v !== B.v ? ((A.v > B.v) === higherBetter ? 'better' : 'worse') : '';
+      const cb = ca === 'better' ? 'worse' : ca === 'worse' ? 'better' : '';
+      const cell = (X, cls, who) => (X.list && X.list.length ? clip(X.list, `${who} — ${label}`, X.txt).replace('<td class="', `<td class="${cls} `) : `<td class="${cls}">${X.txt}</td>`);
+      return `<tr><td>${label}</td>${cell(A, ca, 'Nous')}${cell(B, cb, m.opp)}</tr>`;
+    };
+    const head = (t) => `<tr><td colspan="3" style="padding-top:14px;color:var(--accent);font-weight:700;border-bottom:1px solid var(--line)">${t}</td></tr>`;
+    const qual = (c, skill) => { const n = c[skill]['#'] + c[skill]['+'], d = c[skill].tot; return { v: pc(n, d), txt: fmtPct(pc(n, d), n, d) }; };
+    const eff = (c) => { const A = c.A, n = A['#'] - A['='] - A['/']; return { v: pc(n, A.tot), txt: A.tot ? `${VS.pct(n / A.tot)} <span class="muted small">(${A['#']} − ${A['=']} − ${A['/']}) / ${A.tot}</span>` : '–' }; };
+
+    // Fautes directes (points donnés à l'adversaire sur une faute)
+    const raw = events.filter((e) => VS.isAction(e));
+    const FAULTS = [['Service', ['S'], ['S']], ['Attaque (filet, dehors)', ['A'], ['A']], ['Contre (filet)', ['B'], []], ['Autres (passe, balle facile, filet, 4 touches, pied, relance…)', ['F', 'E', 'X', 'V'], ['F', 'E', 'X']]];
+    const cnt = (l) => ({ v: l.length, txt: l.length, list: l });
+    let totUs = [], totThem = [];
+    const faultRows = FAULTS.map(([label, su, st2]) => {
+      const a = raw.filter((e) => VS.teamOf(e) === 'us' && e.grade === '=' && su.includes(e.skill));
+      const b = st2.length ? raw.filter((e) => VS.teamOf(e) === 'them' && e.grade === '=' && st2.includes(e.skill)) : null;
+      totUs = totUs.concat(a); if (b) totThem = totThem.concat(b);
+      return row(label, cnt(a), b ? cnt(b) : { v: null, txt: '<span class="muted">compté dans « Autres »</span>' }, false);
+    }).join('');
+
+    // Points marqués par type
+    const pts = events.filter((e) => e.winner);
+    const TYPES = [['att', 'Attaque'], ['ace', 'Ace'], ['bloc', 'Contre (bloc)'], ['free', 'Balle facile'], ['faute', 'Faute adverse'], ['nd', 'Non détaillé']];
+    const by = (w, k) => pts.filter((e) => e.winner === w && pointType(e) === k);
+    const wUs = pts.filter((e) => e.winner === 'us'), wThem = pts.filter((e) => e.winner === 'them');
+    const ptCell = (l, tot) => ({ v: l.length, txt: `${l.length} <span class="muted small">${tot ? Math.round((100 * l.length) / tot) : 0} %</span>`, list: l });
+    const ptRows = TYPES.map(([k, label]) => { const a = by('us', k), b = by('them', k); return a.length || b.length || (k !== 'nd' && k !== 'free') ? row(label, ptCell(a, wUs.length), ptCell(b, wThem.length), true) : ''; }).join('');
+
+    $('cmp').innerHTML = `<table class="vs-table cmp" style="max-width:760px"><thead><tr><th>Indicateur</th><th>Nous</th><th>${VS.esc(m.opp)}</th></tr></thead><tbody>
+      ${head('Qualité service / réception')}
+      ${row('Service bon (# et +)', qual(S.team, 'S'), qual(O.team, 'S'), true)}
+      ${row('Réception positive (# et +)', qual(S.team, 'R'), qual(O.team, 'R'), true)}
+      ${head('Attaque')}
+      ${row('Efficacité attaque (points − fautes − contrées) / attaques', eff(S.team), eff(O.team), true)}
+      ${head('Fautes directes')}
+      ${faultRows}
+      ${row('<b>Total des fautes</b>', Object.assign(cnt(totUs), { txt: `<b>${totUs.length}</b>` }), Object.assign(cnt(totThem), { txt: `<b>${totThem.length}</b>` }), false)}
+      ${head('Points marqués')}
+      ${ptRows}
+      ${row('<b>Total des points</b>', { v: wUs.length, txt: `<b>${wUs.length}</b>`, list: wUs }, { v: wThem.length, txt: `<b>${wThem.length}</b>`, list: wThem }, true)}
+      </tbody></table>
+      <p class="muted small">Le total des fautes d'une équipe = les points « faute adverse » de l'autre équipe. Les aces subis comptent comme « ace » et les attaques contrées comme « contre » pour l'équipe qui marque.
+      Adversaire : service ← notre réception, réception ← notre service (! moyen = bonne, - facile = parfaite, + bon = négative), attaque ← nos contres / défenses + actions adverses saisies. Ses fautes de filet et de passe sont dans « Autres ».</p>`;
+  }
+  function renderDist() {
+    const all = VS.setsAnalysis(events);
+    // Passeurs = joueurs au poste P (si personne n'a ce poste, tout le monde compte comme passeur).
+    const hasP = roster.some((p) => p.pos === 'P');
+    const isSetter = (n) => !hasP || VS.player(n, roster).pos === 'P';
+    const setters = {}; all.forEach((x) => { if (isSetter(x.set.player)) setters[x.set.player] = (setters[x.set.player] || 0) + 1; });
+    const cur = $('setterSel').value;
+    const opts = Object.entries(setters).sort((a, b) => b[1] - a[1]);
+    $('setterSel').innerHTML = '<option value="all">Tous les joueurs</option>' + opts.map(([n, c]) => `<option value="${n}">${VS.esc(VS.pname(+n, roster))} (${c})</option>`).join('');
+    if (cur && (cur === 'all' || setters[cur])) $('setterSel').value = cur; else if (opts.length) $('setterSel').value = opts[0][0];
+    const fsel = $('setterSel').value;
+    const list = all.filter((x) => x.set.target && (fsel === 'all' || x.set.player === +fsel));
+    if (!list.length && !all.some((x) => x.set.target)) { $('dist').innerHTML = '<div class="empty-note">Aucune passe avec zone visée pour ce filtre.</div>'; return; }
+    // [clé, libellé complet (détail au clic), libellé affiché]. Les réceptions sont groupées sous un intertitre.
+    const ctxs = [['R#', 'Passe après réception parfaite', 'Parfaite'], ['R+', 'Passe après réception bonne', 'Bonne'], ['R!', 'Passe après réception moyenne', 'Moyenne'], ['R-', 'Passe après réception négative', 'Négative'], ['T', 'Passe après défense / contre', 'Après défense / contre'], ['X', 'Passe dans une autre situation', 'Autre situation']];
+    const Z = VS.TARGET_ORDER;
+    const cell = (sub, label) => {
+      const tot = sub.length;
+      return Z.map((z) => { const s = sub.filter((x) => x.set.target === z); const p = tot ? s.length / tot : 0;
+        const bg = `background:rgba(255,183,3,${(p * 0.75).toFixed(2)})`;
+        return s.length ? clip(s.map((x) => x.set), `${label} → zone ${z}`, `${Math.round(p * 100)}<span class="pu">%</span><small>${s.length}</small>`).replace('<td class="', `<td style="${bg}" class="z `) : '<td class="z muted">–</td>'; }).join('');
+    };
+    const rowOf = (l, sub, shown, sub2) => (sub.length ? `<tr><td class="pl twrap"${sub2 ? ' style="padding-left:38px"' : ''}>${VS.esc(shown || l)}</td><td>${sub.length}</td>${cell(sub, l)}</tr>` : '');
+    const bySetter = list.filter((x) => isSetter(x.set.player)), others = list.filter((x) => !isSetter(x.set.player));
+    const recRows = ctxs.slice(0, 4).map(([k, l, sh]) => rowOf(l, bySetter.filter((x) => x.ctx === k), sh, true)).join('');
+    const rows = (recRows ? `<tr class="grp-row"><td class="pl twrap" colspan="${Z.length + 2}"><b>Après réception</b></td></tr>${recRows}` : '')
+      + ctxs.slice(4).map(([k, l, sh]) => rowOf(l, bySetter.filter((x) => x.ctx === k), sh)).join('') + (fsel === 'all' ? rowOf('Passe de non-passeur', others, 'Passe d’un non-passeur') : '');
+    // Un passeur est choisi : les passes des non-passeurs restent affichées à part, sous le total.
+    const othersAll = all.filter((x) => x.set.target && !isSetter(x.set.player));
+    const extraRow = fsel !== 'all' && othersAll.length ? rowOf('Passe de non-passeur', othersAll, 'Passes des non-passeurs').replace('<tr>', '<tr style="border-top:2px solid var(--line)">') : '';
+    const totRow = `<tr><td class="pl twrap"><b>${fsel === 'all' ? 'Toutes les passes' : 'Total du passeur'}</b></td><td><b>${list.length}</b></td>${cell(list, fsel === 'all' ? 'Toutes les passes' : 'Total du passeur')}</tr>`;
+    const eff = Z.map((z) => {
+      const s = list.filter((x) => x.set.target === z), at = s.filter((x) => x.attack).map((x) => x.attack);
+      const k = at.filter((a) => a.grade === '#').length, err = at.filter((a) => a.grade === '=' || a.grade === '/').length;
+      return { z, n: s.length, fb: s.filter((x) => x.free).length, at, k, err, kp: at.length ? k / at.length : null, eff: at.length ? (k - err) / at.length : null };
+    });
+    const totals = list.length;
+    const courtCells = [4, 3, 2, 5, 6, 1].map((z) => { const n = list.filter((x) => x.set.target === z).length, p = totals ? n / totals : 0; return `<div style="background:rgba(255,183,3,${(0.1 + p * 0.8).toFixed(2)})">${Math.round(p * 100)} %<small>Zone ${z}</small></div>`; }).join('');
+    $('dist').innerHTML = `<div class="dist-wrap"><div class="table-wrap"><table class="vs-table dist pdist sticky1"><thead><tr><th class="pl">Passe…</th><th>Passes</th>${Z.map((z) => `<th class="zh" style="text-align:center" title="Zone ${z} · ${VS.esc(VS.TARGETS[z])}"><span class="zw">Zone </span>${z}<br><span class="small">${VS.esc(VS.TARGETS[z])}</span></th>`).join('')}</tr></thead><tbody>${rows}${totRow}${extraRow}</tbody></table></div>
+      <div><div class="muted small" style="margin-bottom:6px">Répartition globale (filet en haut)</div><div class="court-mini">${courtCells}</div></div></div>
+      <h3 style="margin-top:14px">Efficacité de l'attaque selon la zone de passe</h3>
+      <div class="eff-wrap"><div class="table-wrap"><table class="vs-table sticky1"><thead><tr><th class="pl">Zone</th><th>Passes</th><th>Attaques</th><th title="Renvoi à 10 doigts ou en manchette après la passe : hors efficacité">Balles faciles</th><th>Points</th><th>Fautes + contrées</th><th title="Sur 100 attaques, combien font le point">Réussite</th><th title="Comme la réussite, mais chaque attaque ratée (faute ou contrée) retire un point. Au-dessus de 0 : l'attaque rapporte plus qu'elle ne coûte">Efficacité</th><th class="barcol" style="min-width:300px;text-align:center">Répartition des attaques</th></tr></thead><tbody>
+      ${eff.filter((x) => x.n).map((x) => `<tr><td class="pl">Zone ${x.z}<span class="zlbl"> · ${VS.esc(VS.TARGETS[x.z])}</span></td><td>${x.n}</td><td>${x.at.length}</td><td>${x.fb || '–'}</td>${clip(x.at.filter((a) => a.grade === '#'), `Attaques gagnantes après passe en zone ${x.z}`, x.k)}${clip(x.at.filter((a) => a.grade === '=' || a.grade === '/'), `Attaques ratées après passe en zone ${x.z}`, x.err)}<td>${VS.pct(x.kp)}</td><td><b style="color:${x.eff > 0 ? EFF_C.k : x.eff < 0 ? EFF_C.e : 'inherit'}">${VS.pct(x.eff)}</b></td><td class="barcol">${effBar(x)}</td></tr>`).join('')}
+      </tbody></table><div class="desk-only">${EFF_LEGEND}</div></div><div class="eff-m">${effChart(eff)}</div></div><p class="muted small">La situation est déterminée par notre action juste avant la passe dans l'échange. L'attaque prise en compte est celle qui suit immédiatement la passe ; une balle facile après la passe n'entre pas dans l'efficacité.</p>`;
+  }
+  /* Graphique : pour chaque zone, part des attaques en point / jeu continue / faute ou contrée, efficacité au bout. */
+  // Sur PC, la barre est une colonne du tableau (alignée sur sa ligne) ; sur téléphone, le graphique est sous le tableau.
+  const EFF_C = { k: '#22c55e', c: '#64748b', e: '#ef4444' };
+  const EFF_LEGEND = `<div class="muted small" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">${[[EFF_C.k, 'Points'], [EFF_C.c, 'Jeu continue'], [EFF_C.e, 'Fautes + contrées']].map(([c, l]) => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};margin-right:4px;vertical-align:-1px"></i>${l}</span>`).join('')}<span class="mob-only">· efficacité et nombre d'attaques au bout</span></div>
+    <div class="muted small" style="margin-top:6px;display:flex;gap:4px 18px;flex-wrap:wrap"><span><b style="color:var(--text);font-weight:600">Réussite</b> : sur 100 attaques, combien font le point</span><span><b style="color:var(--text);font-weight:600">Efficacité</b> : pareil, mais chaque attaque ratée (faute ou contrée) retire un point. Au-dessus de 0, l'attaque rapporte plus qu'elle ne coûte</span></div>`;
+  function effBar(x, label) {
+    const t = x.at.length; if (!t) return '';
+    const C = EFF_C, cont = t - x.k - x.err;
+    const seg = (n, c, tt) => (n ? `<i style="width:${(100 * n) / t}%;background:${c}" title="${tt} : ${n} (${Math.round((100 * n) / t)} %)"></i>` : '');
+    return `<div class="bar-row" style="grid-template-columns:${label ? '60px minmax(0,1fr) 104px' : 'minmax(0,1fr) 56px'};margin:0" title="Zone ${x.z} · ${t} attaque(s) : ${x.k} point(s), ${cont} jeu continue, ${x.err} faute(s) + contrée(s)">${label ? `<span>Zone ${x.z}</span>` : ''}<div class="bar" style="height:18px">${seg(x.k, C.k, 'Points')}${seg(cont, C.c, 'Jeu continue')}${seg(x.err, C.e, 'Fautes + contrées')}</div><span class="v">${label ? `<b style="color:${x.eff > 0 ? C.k : x.eff < 0 ? C.e : 'inherit'}">${VS.pct(x.eff)}</b> <span class="muted">· </span>` : ''}<span class="muted">${t} att.</span></span></div>`;
+  }
+  function effChart(eff) {
+    const rows = eff.filter((x) => x.at.length);
+    if (!rows.length) return '';
+    return `<div>${rows.map((x) => `<div style="margin:9px 0">${effBar(x, true)}</div>`).join('')}${EFF_LEGEND}</div>`;
+  }
+  function hbars(items, fmt, max) {
+    return items.map((it) => `<div class="bar-row"><span title="${VS.esc(it.label)}">${VS.esc(it.label)}</span><div class="bar">${it.parts.map((p) => `<i style="width:${Math.max(0, (p.v / max) * 100)}%;background:${p.c}" title="${VS.esc(p.t || '')}"></i>`).join('')}</div><span class="v">${fmt(it)}</span></div>`).join('') || '<div class="empty-note">Pas assez de données.</div>';
+  }
+  function renderAtt(S) {
+    const list = S.players.filter((p) => p.d.attTot >= 3).sort((a, b) => b.d.attEff - a.d.attEff);
+    $('chAtt').innerHTML = hbars(list.map((p) => ({ label: `#${p.num} ${p.name}`, v: p.d.attEff, n: p.d.attTot, parts: [{ v: Math.max(0, p.d.attEff), c: p.d.attEff >= 0.3 ? '#22c55e' : p.d.attEff >= 0.15 ? '#eab308' : '#ef4444' }] })), (it) => `${Math.round(it.v * 100)} % · ${it.n}`, 0.7) + '<p class="muted small">Repères courants en club : &gt; 30 % très bon, 15–30 % correct, &lt; 15 % à travailler (joueurs avec au moins 3 attaques).</p>';
+  }
+  function renderRec(S) {
+    $('recLegend').innerHTML = VS.GRADE_ORDER.map((g) => `<span><i style="background:${VS.GRADES[g].color}"></i>${VS.esc(g)} ${VS.esc(VS.hint('R', g))}</span>`).join('');
+    const list = S.players.filter((p) => p.R.tot >= 3).sort((a, b) => b.R.tot - a.R.tot);
+    $('chRec').innerHTML = hbars(list.map((p) => ({ label: `#${p.num} ${p.name}`, p, parts: VS.GRADE_ORDER.map((g) => ({ v: p.R[g] / p.R.tot, c: VS.GRADES[g].color, t: `${g} ${VS.hint('R', g)} : ${p.R[g]}` })) })), (it) => `${VS.pct(it.p.d.recPosPct)} · ${it.p.R.tot}`, 1);
+  }
+  function renderScore() {
+    const sr = {};
+    events.filter((e) => e.winner).forEach((e) => { (sr[e.set] = sr[e.set] || []).push(e); });
+    const sets = Object.keys(sr);
+    if (!sets.length) { $('chScore').innerHTML = '<div class="empty-note">Aucun point.</div>'; return; }
+    // Sur téléphone, un repère plus étroit garde des textes lisibles une fois le SVG mis à l’échelle.
+    const W = mobile.matches ? 360 : 600, H = mobile.matches ? 170 : 150, P = mobile.matches ? 16 : 24, colors = ['#ffb703', '#3b82f6', '#22c55e', '#ec4899', '#a855f7'];
+    const maxPts = Math.max(25, ...sets.map((s) => sr[s].length));
+    const maxD = Math.max(5, ...sets.flatMap((s) => sr[s].map((p) => Math.abs(p.us - p.them))));
+    const y = (d) => H / 2 - (d / maxD) * (H / 2 - P / 2);
+    const lines = sets.map((s, i) => `<polyline fill="none" stroke="${colors[i % 5]}" stroke-width="2" points="${[{ us: 0, them: 0 }].concat(sr[s]).map((p, k) => `${P + (k / maxPts) * (W - 2 * P)},${y(p.us - p.them)}`).join(' ')}"/>`).join('');
+    $('chScore').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0a1222;border-radius:8px"><line x1="${P}" y1="${H / 2}" x2="${W - P}" y2="${H / 2}" stroke="#334155"/>${lines}<text x="${P}" y="14" fill="#93c5fd" font-size="11">Nous devant</text><text x="${P}" y="${H - 6}" fill="#fca5a5" font-size="11">${VS.esc(m.opp)} devant</text></svg>
+      <div class="legend" style="margin-top:6px">${sets.map((s, i) => `<span><i style="background:${colors[i % 5]}"></i>Set ${s}</span>`).join('')}</div>`;
+  }
+  function renderPts() {
+    const pts = events.filter((e) => e.winner);
+    const cat = (w) => { const map = {}; pts.filter((e) => e.winner === w).forEach((e) => { const r = VS.pointReason(e); (map[r] = map[r] || []).push(e); }); return Object.entries(map).sort((a, b) => b[1].length - a[1].length); };
+    const won = cat('us'), lost = cat('them');
+    const tw = won.reduce((s, x) => s + x[1].length, 0), tl = lost.reduce((s, x) => s + x[1].length, 0);
+    const mx = Math.max(1, ...won.map((x) => x[1].length), ...lost.map((x) => x[1].length));
+    const b = (l, tot, col) => l.map(([n, evs]) => `<div class="bar-row"><span title="${VS.esc(n)}">${VS.esc(n)}</span><div class="bar"><i style="width:${(100 * evs.length) / mx}%;background:${col}"></i></div><span class="v">${clip(evs, n, evs.length, 'span')} · ${tot ? Math.round((100 * evs.length) / tot) : 0} %</span></div>`).join('');
+    $('chPts').innerHTML = `<div class="muted small">Points gagnés (${tw})</div>${b(won, tw, '#3b82f6')}<div class="muted small" style="margin-top:10px">Points perdus (${tl})</div>${b(lost, tl, '#ef4444')}`;
+  }
+  function renderRot() {
+    const pts = events.filter((e) => e.winner);
+    const rows = [1, 6, 5, 4, 3, 2].map((r) => {
+      const l = pts.filter((e) => e.srot === r), rec = l.filter((e) => !e.weServed), srv = l.filter((e) => e.weServed);
+      const won = l.filter((e) => e.winner === 'us').length;
+      return { r, n: l.length, won, bal: 2 * won - l.length, rec: rec.length, recW: rec.filter((e) => e.winner === 'us').length, srv: srv.length, srvW: srv.filter((e) => e.winner === 'us').length, l };
+    });
+    if (!pts.length) { $('chRot').innerHTML = '<div class="empty-note">Aucun point.</div>'; return; }
+    const best = Math.max(...rows.map((x) => x.bal)), worst = Math.min(...rows.map((x) => x.bal));
+    $('chRot').innerHTML = `<div class="rot-wrap"><div class="table-wrap"><table class="vs-table sticky1"><thead><tr><th class="pl">Rotation</th><th><span class="desk-only">Points joués</span><span class="mob-only">Joués</span></th><th>Gagnés</th><th>Perdus</th><th>Bilan</th><th title="Points gagnés quand l'adversaire sert">Side-out</th><th title="Points gagnés sur notre service">Break</th></tr></thead><tbody>
+      ${rows.map((x) => `<tr class="${x.n && x.bal === best ? 'rot-best' : x.n && x.bal === worst ? 'rot-worst' : ''}"><td class="pl"><span class="desk-only">Passeur en </span>P${x.r}</td><td>${x.n}</td><td>${x.won}</td>${clip(x.l.filter((e) => e.winner === 'them'), `Points perdus — passeur en P${x.r}`, x.n - x.won)}<td><b style="color:${x.bal >= 0 ? '#86efac' : '#fca5a5'}">${x.bal >= 0 ? '+' : ''}${x.bal}</b></td><td>${x.rec ? Math.round((100 * x.recW) / x.rec) + ' %' : '–'} <span class="muted small">${x.recW}/${x.rec}</span></td><td>${x.srv ? Math.round((100 * x.srvW) / x.srv) + ' %' : '–'} <span class="muted small">${x.srvW}/${x.srv}</span></td></tr>`).join('')}
+      </tbody></table></div><ul class="rot-legend muted small"><li><b>Rotation</b> : position du passeur (P1 à P6)</li><li><b>Side-out</b> : points gagnés quand l'adversaire sert</li><li><b>Break</b> : points gagnés sur notre service</li><li><span style="color:#86efac">Vert</span> : meilleure rotation</li><li><span style="color:#fca5a5">Rouge</span> : rotation la plus faible</li></ul></div>`;
+  }
+
+  $('btnCsv').onclick = () => { if (m) VS.exportCSV(m, allEv); };
+  /* ---------- Choix des sets (plusieurs possibles) ---------- */
+  // selSets vide = tous les sets. Les boutons du haut de page et ceux du menu de la barre collante sont identiques.
+  function setsLabel() {
+    if (!selSets.size) return 'Tous';
+    const a = [...selSets].sort((x, y) => x - y);
+    return (a.length === 1 ? 'Set ' : 'Sets ') + a.join('+');
+  }
+  function renderSetChips() {
+    const html = `<button type="button" class="chip sc ${selSets.size ? '' : 'active'}" data-set="all">Tous</button>`
+      + playedSets.map((s) => `<button type="button" class="chip sc ${selSets.has(s) ? 'active' : ''}" data-set="${s}" aria-pressed="${selSets.has(s)}">${s}</button>`).join('');
+    document.querySelectorAll('.set-chips').forEach((el) => { el.innerHTML = html; });
+    $('fSetNav').textContent = setsLabel();
+  }
+  function toggleSet(v) {
+    if (v === 'all') selSets.clear();
+    else {
+      const n = +v;
+      if (selSets.has(n)) selSets.delete(n); else selSets.add(n);
+      if (selSets.size === playedSets.length) selSets.clear(); // tout coché = tous les sets
+    }
+    render();
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.set-chips [data-set]');
+    if (b) { toggleSet(b.dataset.set); return; }
+    const pop = $('setPop');
+    if (e.target.closest('#fSetNav')) { pop.hidden = !pop.hidden; $('fSetNav').setAttribute('aria-expanded', String(!pop.hidden)); return; }
+    if (!pop.hidden && !e.target.closest('#setPop')) { pop.hidden = true; $('fSetNav').setAttribute('aria-expanded', 'false'); }
+  });
+  $('setterSel').addEventListener('change', renderDist);
+  // Changement de match sur place (sans rechargement) : l’URL garde le match choisi.
+  $('matchSel').addEventListener('change', () => {
+    const id = $('matchSel').value;
+    try { history.replaceState(null, '', 'tableau-de-bord.html?match=' + encodeURIComponent(id)); } catch (e) { /* rien */ }
+    loadState(id, false); render();
+  });
+
+  /* ---------- Répartition par qualité (ratios) ---------- */
+  const G_TABS = [['S', 'Service'], ['R', 'Réception'], ['A', 'Attaque'], ['B', 'Contre'], ['D', 'Défense'], ['X', 'Relance']];
+  const G_NOTES = {
+    S: 'Service : # ace · / retour direct (récep. adverse mauvaise, relance pour nous) · + bon (récep. adverse moyenne, plus de jeu au centre) · ! moyen (récep. adverse bonne, pas de fixe) · - facile (récep. adverse parfaite, fixe possible) · = faute.',
+    R: 'Réception : # parfaite (fixe au centre possible) · + bonne (le passeur bouge : pas de fixe devant, déca ou fixe arrière possible) · ! moyenne (plus de jeu au centre, le passeur joue sur les ailes) · - négative (à plus de 3,5 m du filet ou très basse) · / retour direct · = ace subi. Côté adversaire, # et + ne sont pas distingués (déduit de notre service).',
+    A: 'Attaque : # point · + adversaire en difficulté · ! couverte (revient du contre, on reprend) · - facile pour l’adversaire · / contrée · = faute.',
+    B: 'Contre : # point · + amorti chez nous (facile à jouer) · ! repart chez eux · - touché, dur à jouer (balle chez nous) · / contre perdant (touché puis out ou tombé chez nous) · = faute de filet.',
+    D: 'Défense : # parfaite, le passeur a toutes les options · + attaque construite, sans 1re tempo · ! attaque en dépannage (passe d’un non-passeur, ballon haut) · - pas d’attaque, on renvoie une balle facile · / renvoi direct chez eux · = faute, ballon perdu.',
+    X: 'Relance (reprise d’une balle facile renvoyée par l’adversaire) : # parfaite · + bonne · ! moyenne · - négative · / renvoyée directement · = faute.',
+  };
+  $('gTabs').innerHTML = G_TABS.map(([k, l]) => `<button type="button" class="tab ${k === gSkill ? 'active' : ''}" data-sk="${k}">${l}</button>`).join('');
+  $('gTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sk]'); if (!b) return;
+    gSkill = b.dataset.sk;
+    document.querySelectorAll('#gTabs .tab').forEach((x) => x.classList.toggle('active', x === b));
+    renderGrades();
+  });
+  /* Ordre des colonnes : au service, le retour direct (/) est le 2e meilleur résultat, juste après l'ace. */
+  const gOrder = (sk) => (sk === 'S' ? VS.gradeOrder('S') : VS.GRADE_ORDER);
+  /* Détail de chaque qualité, tiré de G_NOTES : { '#': 'parfaite', … , extra: remarque finale } */
+  function gDetail(sk) {
+    const out = { extra: '' }, body = G_NOTES[sk].split(/ : (.*)/s)[1] || '';
+    const items = body.split(' · '), last = items.pop() || '', cut = last.indexOf('. ');
+    items.push(cut >= 0 ? last.slice(0, cut) : last); if (cut >= 0) out.extra = last.slice(cut + 2);
+    items.forEach((it) => { const t = it.trim(); out[t[0]] = t.slice(1).trim().replace(/[.]$/, ''); });
+    return out;
+  }
+  function renderGrades() {
+    if (!lastS) return;
+    const sk = gSkill, label = VS.SKILLS[sk].label, S = lastS;
+    const O = VS.computeStats(lastOppEv, 'them');
+    gRows = S.players.filter((p) => p[sk].tot).sort((a, b) => b[sk].tot - a[sk].tot)
+      .map((p) => ({ html: `<b>#${p.num}</b> <span class="nm">${VS.esc(p.name)}</span> <span class="muted small pos">${p.pos || ''}</span>`, text: VS.pname(p.num, roster), c: p[sk], evs: pick((e) => e.player === p.num && e.skill === sk) }));
+    gRows.push({ html: '<b>Total<span class="ded"> équipe</span></b>', text: 'Total équipe', c: S.team[sk], evs: pick((e) => e.skill === sk), cls: 'tot' });
+    if (O.team[sk].tot) gRows.push({ html: `<b class="tag-them">${VS.esc(m.opp)}</b> <span class="muted small ded">(déduit)</span>`, text: m.opp, c: O.team[sk], evs: lastOppEv.filter((e) => e.skill === sk) });
+    const alpha = (p) => Math.round(20 + p * 200).toString(16).padStart(2, '0');
+    const body = gRows.map((r) => {
+      const tot = r.c.tot;
+      const cells = gOrder(sk).map((g) => {
+        const n = r.c[g];
+        if (!n) return '<td class="z muted">–</td>';
+        const p = n / tot;
+        return clip(r.evs.filter((e) => e.grade === g), `${r.text} — ${label} ${g} (${VS.hint(sk, g)})`, `${Math.round(p * 100)}<span class="pu">%</span><small>${n}</small>`)
+          .replace('<td class="', `<td style="background:${VS.gradeColor(sk, g)}${alpha(p)}" class="z `);
+      }).join('');
+      const bar = `<div class="bar" style="min-width:140px">${gOrder(sk).map((g) => `<i style="width:${tot ? (100 * r.c[g]) / tot : 0}%;background:${VS.gradeColor(sk, g)}" title="${VS.esc(g)} : ${r.c[g]}"></i>`).join('')}</div>`;
+      return `<tr style="${r.cls === 'tot' ? 'border-top:2px solid var(--line)' : ''}"><td class="pl">${r.html}</td><td><b>${tot}</b></td>${cells}<td class="barcol">${bar}</td></tr>`;
+    }).join('');
+    $('grades').innerHTML = gRows.length > 1 || S.team[sk].tot ? `<table class="vs-table dist sticky1 grades"><thead><tr><th class="pl">Joueur</th><th>Total</th>${gOrder(sk).map((g) => `<th class="zh" style="text-align:center" title="${VS.esc(g + ' · ' + (gDetail(sk)[g] || VS.hint(sk, g)))}">${VS.gchip(g, sk)}<br><span class="small zl">${VS.esc(VS.hint(sk, g))}</span></th>`).join('')}<th class="barcol">Répartition</th></tr></thead><tbody>${body}</tbody></table>`
+      : `<div class="empty-note">Aucune action « ${label} » pour ce filtre.</div>`;
+    // Seule la remarque hors qualités reste sous le tableau (ex. réception adverse) ; le détail de chaque qualité est en info-bulle sur son titre.
+    $('gNote').textContent = gDetail(sk).extra;
+    // Téléphone : les titres de colonnes se réduisent au symbole, leur sens est rappelé ici.
+    $('gLegend').innerHTML = gOrder(sk).map((g) => `<span>${VS.gchip(g, sk)} ${VS.esc(VS.hint(sk, g))}</span>`).join('');
+  }
+  $('btnGradesCsv').onclick = () => {
+    if (!gRows.length) return;
+    const sk = gSkill;
+    VS.downloadCSV(`repartition-${VS.SKILLS[sk].label.toLowerCase()}-${m.date}.csv`,
+      ['Joueur', 'Total'].concat(gOrder(sk).flatMap((g) => [`${g} ${VS.hint(sk, g)} (nb)`, `${g} (%)`])),
+      gRows.map((r) => [r.text, r.c.tot].concat(gOrder(sk).flatMap((g) => [r.c[g], r.c.tot ? Math.round((100 * r.c[g]) / r.c.tot) : '']))));
+  };
+
+  /* ---------- Tableaux qui défilent sur le côté (téléphone) : dégradé au bord + « Glisser → » ---------- */
+  // Chaque .table-wrap est entouré d'un cadre qui porte le dégradé ; la flèche disparaît dès qu'on a fait défiler ce tableau une fois.
+  const swiped = new Set();
+  function markScroll() {
+    document.querySelectorAll('#wrap .table-wrap').forEach((w, i) => {
+      let o = w.parentElement;
+      if (!o.classList.contains('tw-outer')) {
+        o = document.createElement('div'); o.className = 'tw-outer';
+        w.parentElement.insertBefore(o, w); o.appendChild(w);
+        o.insertAdjacentHTML('beforeend', '<span class="tw-hint" aria-hidden="true">Glisser →</span>');
+      }
+      const key = (w.closest('[id]') || {}).id + ':' + i;
+      o.dataset.k = key;
+      const max = w.scrollWidth - w.clientWidth;
+      o.classList.toggle('more-r', max > 4 && w.scrollLeft < max - 4);
+      o.classList.toggle('more-l', w.scrollLeft > 4);
+      o.classList.toggle('swiped', swiped.has(key));
+    });
+  }
+  document.addEventListener('scroll', (e) => {
+    const w = e.target; if (!(w instanceof Element) || !w.classList.contains('table-wrap') || !w.parentElement.classList.contains('tw-outer')) return;
+    if (w.scrollLeft > 4) swiped.add(w.parentElement.dataset.k);
+    setTimeout(markScroll, 30);
+  }, true);
+  let msPending = false;
+  new MutationObserver(() => { if (msPending) return; msPending = true; setTimeout(() => { msPending = false; markScroll(); }, 30); })
+    .observe($('wrap'), { childList: true, subtree: true });
+  window.addEventListener('resize', () => setTimeout(markScroll, 30));
+  setTimeout(markScroll, 30);
+
+  /* ---------- Rafraîchissement (données distantes ou autre onglet) ---------- */
+  // Recharge l’état depuis le localStorage et refait le rendu en gardant match, set, passeur, onglets et défilement.
+  let refreshTimer = null;
+  function refresh() {
+    const y = window.scrollY;
+    const wraps = [...document.querySelectorAll('#wrap .table-wrap')].map((w) => w.scrollLeft);
+    loadState(m && m.id, true);
+    render();
+    document.querySelectorAll('#wrap .table-wrap').forEach((w, i) => { if (wraps[i]) w.scrollLeft = wraps[i]; });
+    window.scrollTo(0, y);
+  }
+  const scheduleRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 60); };
+  window.addEventListener('vs:remote-update', scheduleRefresh);
+  window.addEventListener('storage', (e) => { if (!e.key || e.key === 'volleystats-avant-video.matches') scheduleRefresh(); });
+  // Passage PC ↔ mobile (rotation, redimensionnement) : le graphique du score change de repère.
+  const onMq = () => { if (m) renderScore(); };
+  if (mobile.addEventListener) mobile.addEventListener('change', onMq); else if (mobile.addListener) mobile.addListener(onMq);
+
+  /* ---------- Navigation entre sections (mobile) ---------- */
+  const nav = $('dashNav');
+  // Le set n'apparaît dans la barre collante que lorsque le sélecteur du haut de page n'est plus visible.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([en]) => {
+      nav.classList.toggle('show-set', !en.isIntersecting);
+      if (en.isIntersecting) $('setPop').hidden = true; // menu refermé quand on remonte
+    }, { rootMargin: '-56px 0px 0px 0px' }).observe(document.querySelector('.fld-set'));
+  } else nav.classList.add('show-set');
+  nav.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const el = document.querySelector(a.getAttribute('href'));
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  if ('IntersectionObserver' in window) {
+    const links = [...nav.querySelectorAll('a')];
+    const visible = new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => visible.set(en.target.id, en.isIntersecting));
+      const firstVisible = links.find((a) => visible.get(a.getAttribute('href').slice(1)));
+      if (!firstVisible) return;
+      links.forEach((a) => a.classList.toggle('active', a === firstVisible));
+      const strip = nav.querySelector('.chips'), l = firstVisible.offsetLeft - strip.offsetLeft - 16;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: Math.max(0, l), behavior: 'smooth' });
+    }, { rootMargin: '-64px 0px -55% 0px' });
+    links.forEach((a) => { const el = document.querySelector(a.getAttribute('href')); if (el) io.observe(el); });
+  }
+
+  /* ---------- Info-bulles au toucher ---------- */
+  // Les attributs title ne s’affichent pas au doigt : sur écran tactile, un appui montre le texte dans une bulle.
+  const touch = window.matchMedia('(hover: none)');
+  const tip = document.createElement('div');
+  tip.className = 'tap-tip'; tip.hidden = true; tip.setAttribute('role', 'status');
+  document.body.appendChild(tip);
+  document.addEventListener('click', (e) => {
+    if (!touch.matches) return;
+    const t = e.target.closest('#wrap [title]');
+    if (!t || !t.getAttribute('title')) { tip.hidden = true; return; }
+    tip.textContent = t.getAttribute('title');
+    tip.hidden = false;
+    const r = t.getBoundingClientRect(), w = Math.min(280, document.documentElement.clientWidth - 24);
+    tip.style.maxWidth = w + 'px';
+    const left = Math.min(Math.max(12, r.left + r.width / 2 - tip.offsetWidth / 2), document.documentElement.clientWidth - tip.offsetWidth - 12);
+    tip.style.left = left + window.scrollX + 'px';
+    tip.style.top = r.bottom + window.scrollY + 6 + 'px';
+    tipY = window.scrollY;
+  });
+  let tipY = 0;
+  window.addEventListener('scroll', () => { if (!tip.hidden && Math.abs(window.scrollY - tipY) > 40) tip.hidden = true; }, { passive: true });
+
+  loadState(null, false);
+  render();
+})();
+</script>
+</body>
+</html>
